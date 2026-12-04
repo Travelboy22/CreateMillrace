@@ -1,0 +1,16 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.big_wheels.sizes",
+  "icon": "createmillrace:water_wheel_9x9",
+  "category": "createmillrace:big_wheels",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.sizes.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.sizes.p2"
+    }
+  ]
+}

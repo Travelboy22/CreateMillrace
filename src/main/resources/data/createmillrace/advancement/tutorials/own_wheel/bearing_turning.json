@@ -1,5 +1,5 @@
 {
-  "parent": "createmillrace:root",
+  "parent": "createmillrace:tutorials/own_wheel/bearing_assembled",
   "display": {
     "icon": {
       "id": "create:shaft"
@@ -10,6 +10,7 @@
     "description": {
       "translate": "advancements.createmillrace.bearing_turning.description"
     },
+    "frame": "goal",
     "show_toast": true,
     "announce_to_chat": false
   },
@@ -20,5 +21,10 @@
         "event": "bearing_turning"
       }
     }
+  },
+  "rewards": {
+    "loot": [
+      "createmillrace:tutorials/own_wheel"
+    ]
   }
 }

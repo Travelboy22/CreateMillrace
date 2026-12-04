@@ -1,0 +1,12 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.materials.pack_makers",
+  "icon": "minecraft:knowledge_book",
+  "category": "createmillrace:materials",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.materials.pack_makers.p1"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.big_wheels.water",
+  "icon": "minecraft:water_bucket",
+  "category": "createmillrace:big_wheels",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.water.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.water.p2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.water.p3"
+    }
+  ]
+}

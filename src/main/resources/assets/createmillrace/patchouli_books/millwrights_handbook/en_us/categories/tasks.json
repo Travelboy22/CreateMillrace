@@ -1,0 +1,6 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.category.tasks",
+  "description": "book.createmillrace.millwrights_handbook.category.tasks.desc",
+  "icon": "minecraft:writable_book",
+  "sortnum": 1
+}

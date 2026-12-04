@@ -1,0 +1,17 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.tasks.going_bigger",
+  "icon": "createmillrace:water_wheel_11x11",
+  "category": "createmillrace:tasks",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.going_bigger.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.going_bigger.p2"
+    }
+  ],
+  "advancement": "createmillrace:tutorials/first_wheel/wheel_turning"
+}

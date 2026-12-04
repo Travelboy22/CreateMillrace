@@ -58,8 +58,5 @@ public final class MillraceBlocks {
 
 	public static final DeferredItem<BlockItem> WATER_WHEEL_BEARING_ITEM = ITEMS.registerSimpleBlockItem(WATER_WHEEL_BEARING);
 
-	public static final DeferredItem<dev.travelboy.createmillrace.book.HandbookItem> HANDBOOK = ITEMS.register("millwrights_handbook",
-		() -> new dev.travelboy.createmillrace.book.HandbookItem(new Item.Properties().stacksTo(1)));
-
 	private MillraceBlocks() {}
 }

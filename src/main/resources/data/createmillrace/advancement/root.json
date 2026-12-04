@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "createmillrace:millwrights_handbook"
+      "id": "createmillrace:water_wheel_7x7"
     },
     "title": {
       "translate": "advancements.createmillrace.root.title"
@@ -14,12 +14,12 @@
     "announce_to_chat": false
   },
   "criteria": {
-    "handbook": {
+    "wheel": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "createmillrace:millwrights_handbook"
+            "items": "#createmillrace:guide_catalysts"
           }
         ]
       }

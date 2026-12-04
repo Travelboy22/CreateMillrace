@@ -10,6 +10,7 @@
     "description": {
       "translate": "advancements.createmillrace.wheel_built.description"
     },
+    "frame": "task",
     "show_toast": true,
     "announce_to_chat": false
   },

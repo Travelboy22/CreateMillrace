@@ -30,10 +30,10 @@ versionRange="[6.0.10,6.1)"
 ordering="AFTER"
 side="BOTH"
 
-# Bundled inside this jar (jar-in-jar); used for The Millwright's Handbook
+# The Millwright's Handbook is a Patchouli book
 [[dependencies.createmillrace]]
-modId="cyclopscore"
+modId="patchouli"
 type="required"
-versionRange="[1.30.2,)"
+versionRange="[1.21.1-93,)"
 ordering="NONE"
 side="BOTH"

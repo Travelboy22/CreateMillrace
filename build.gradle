@@ -18,10 +18,10 @@ sourceSets {
 }
 
 repositories {
-    // Cyclops Core (The Millwright's Handbook's infobook), bundled with jar-in-jar; see libs/README.md
+    // Patchouli (The Millwright's Handbook), a required dependency; also in the dev runs
     exclusiveContent {
-        forRepository { maven { name = 'Bundled libraries'; url = file('libs/maven') } }
-        filter { includeGroup 'org.cyclops.cyclopscore' }
+        forRepository { maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'vazkii.patchouli' }
     }
     // Create, Ponder and Flywheel
     exclusiveContent {
@@ -47,10 +47,7 @@ dependencies {
     runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
     implementation "com.tterrag.registrate:Registrate:${registrate_version}"
 
-    implementation "org.cyclops.cyclopscore:cyclopscore-${minecraft_version}-neoforge:${cyclopscore_version}"
-    jarJar("org.cyclops.cyclopscore:cyclopscore-${minecraft_version}-neoforge") {
-        version { strictly "[${cyclopscore_version},1.31)"; prefer cyclopscore_version }
-    }
+    implementation "vazkii.patchouli:Patchouli:${patchouli_version}"
 }
 
 neoForge {

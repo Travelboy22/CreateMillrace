@@ -1,0 +1,21 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.getting_started.welcome",
+  "icon": "createmillrace:water_wheel_7x7",
+  "category": "createmillrace:getting_started",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "createmillrace:water_wheel_7x7",
+      "text": "book.createmillrace.millwrights_handbook.entry.getting_started.welcome.spotlight"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.getting_started.welcome.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.getting_started.welcome.p2"
+    }
+  ]
+}
