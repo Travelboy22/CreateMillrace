@@ -407,4 +407,37 @@ public class WheelGameTests {
 			assertTrue(h, expected < MillraceConfig.wheelStress(WheelSize.SEVEN), "bearing wheel should give less than a fixed 7x7");
 		});
 	}
+
+	// ------------------------------------------------------------------ handbook
+
+	/** A book plus any Millrace wheel makes the handbook, and the wheel stays in the crafting grid. */
+	@GameTest(template = T)
+	public static void handbookRecipeKeepsWheel(GameTestHelper h) {
+		var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+			@Override
+			public ItemStack quickMoveStack(Player player, int index) {
+				return ItemStack.EMPTY;
+			}
+
+			@Override
+			public boolean stillValid(Player player) {
+				return true;
+			}
+		};
+		for (WheelSize size : WheelSize.values()) {
+			ItemStack wheel = new ItemStack(MillraceBlocks.WHEEL_ITEMS.get(size).get());
+			var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 2, 1);
+			grid.setItem(0, new ItemStack(Items.BOOK));
+			grid.setItem(1, wheel);
+			var recipe = h.getLevel().getRecipeManager()
+				.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, h.getLevel());
+			assertTrue(h, recipe.isPresent(), "no handbook recipe with " + size);
+			ItemStack result = recipe.get().assemble(grid, h.getLevel().registryAccess());
+			assertTrue(h, result.is(MillraceBlocks.HANDBOOK.get()), "result " + result);
+			var remaining = recipe.get().getRemainingItems(grid);
+			assertTrue(h, remaining.get(1).is(wheel.getItem()) && remaining.get(1).getCount() == 1, "wheel not kept: " + remaining);
+			assertTrue(h, remaining.get(0).isEmpty(), "book left over: " + remaining.get(0));
+		}
+		h.succeed();
+	}
 }

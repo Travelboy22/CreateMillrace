@@ -29,3 +29,11 @@ description='''Bigger water wheels (7x7, 9x9 and 11x11) and a Water Wheel Bearin
     versionRange="[6.0.8,6.1)"
     ordering="AFTER"
     side="BOTH"
+
+# Bundled inside this jar (jar-in-jar); used for The Millwright's Handbook
+[[dependencies.createmillrace]]
+    modId="cyclopscore"
+    mandatory=true
+    versionRange="[1.22.5,)"
+    ordering="NONE"
+    side="BOTH"

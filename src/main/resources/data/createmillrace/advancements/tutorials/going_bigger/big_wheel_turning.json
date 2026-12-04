@@ -1,0 +1,24 @@
+{
+  "parent": "createmillrace:root",
+  "display": {
+    "icon": {
+      "item": "createmillrace:water_wheel_11x11"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.big_wheel_turning.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.big_wheel_turning.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createmillrace:millrace",
+      "conditions": {
+        "event": "big_wheel_turning"
+      }
+    }
+  }
+}

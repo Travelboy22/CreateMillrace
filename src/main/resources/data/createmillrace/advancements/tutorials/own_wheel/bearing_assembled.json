@@ -1,0 +1,24 @@
+{
+  "parent": "createmillrace:root",
+  "display": {
+    "icon": {
+      "item": "createmillrace:water_wheel_bearing"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.bearing_assembled.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.bearing_assembled.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createmillrace:millrace",
+      "conditions": {
+        "event": "bearing_assembled"
+      }
+    }
+  }
+}

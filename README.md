@@ -105,6 +105,13 @@ Everything is data-driven:
   efficiency, depth bonus, maximum size and glue-free building, global speed/stress multipliers and the water check
   interval.
 
+## The Millwright's Handbook
+
+An in-game guide book with chapters on the wheels, the bearing and the materials, recipe pages, and four tutorials
+whose goals tick off as you play and give a small reward when done. Craft it from a **Book** and **any Millrace water
+wheel or the bearing** (item tag `createmillrace:guide_catalysts`); the wheel stays in the crafting grid, like the milk
+buckets in a cake. The recipe (`data/createmillrace/recipes/millwrights_handbook.json`) and the tag are data files.
+
 ## Recipes
 
 - **Water Wheel (7x7):** 4 Large Water Wheels, 4 planks, Andesite Casing.
@@ -127,3 +134,7 @@ texture from Create's windmill bearing texture.
 By Travelboy22. MIT licence. Uses Create's textures by reference (the wheels share Create's wheel texture slots),
 and the bearing texture is derived from Create's windmill bearing texture; Create is MIT licensed by the
 Creators of Create.
+
+The Millwright's Handbook uses the infobook from [Cyclops Core](https://github.com/CyclopsMC/CyclopsCore) by
+rubensworks (MIT licence), bundled inside the mod jar so nothing extra needs installing. If another mod brings a newer
+Cyclops Core, only the newer one loads.

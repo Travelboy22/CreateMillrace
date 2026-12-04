@@ -1,0 +1,24 @@
+{
+  "parent": "createmillrace:root",
+  "display": {
+    "icon": {
+      "item": "create:shaft"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.bearing_turning.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.bearing_turning.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createmillrace:millrace",
+      "conditions": {
+        "event": "bearing_turning"
+      }
+    }
+  }
+}

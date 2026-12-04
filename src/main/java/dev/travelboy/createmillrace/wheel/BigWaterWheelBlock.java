@@ -83,6 +83,13 @@ public class BigWaterWheelBlock extends RotatedPillarKineticBlock implements IBE
 	}
 
 	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (placer instanceof Player player)
+			dev.travelboy.createmillrace.book.MillraceTrigger.fire(player, "wheel_built");
+	}
+
+	@Override
 	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
 		super.onPlace(state, level, pos, oldState, isMoving);
 		if (!level.getBlockTicks().hasScheduledTick(pos, this))
