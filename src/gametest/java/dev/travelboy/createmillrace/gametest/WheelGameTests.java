@@ -353,7 +353,8 @@ public class WheelGameTests {
 		h.setBlock(bearingPos, MillraceBlocks.WATER_WHEEL_BEARING.get().defaultBlockState()
 			.setValue(WaterWheelBearingBlock.FACING, Direction.SOUTH));
 		WaterWheelBearingBlockEntity be = (WaterWheelBearingBlockEntity) h.getBlockEntity(bearingPos);
-		be.requestAssembly();
+		// Assemble now rather than on the next tick: tests placed far out can land in chunks that don't tick
+		be.assemble();
 		return be;
 	}
 

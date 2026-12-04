@@ -25,6 +25,7 @@ public final class MillraceClient {
 	}
 
 	private static void clientSetup(FMLClientSetupEvent event) {
+		net.createmod.ponder.foundation.PonderIndex.addPlugin(new dev.travelboy.createmillrace.client.ponder.MillracePonderPlugin());
 		event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(MillraceBlockEntities.WATER_WHEEL_BEARING.get())
 			.factory(BearingVisual::new)
 			.skipVanillaRender(be -> true)
