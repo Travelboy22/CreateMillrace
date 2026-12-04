@@ -108,8 +108,8 @@ def _box(obj, angle, r0, r1, t0, t1, y0, y1, side, end, uv_off, first=True, last
     for corners, (su, sv), mat in faces:
         corners = orient(corners, centre)
         su, sv = min(su, 16), min(sv, 16)
-        u0 = ou % max(1, 16 - su + 1) if su < 16 else 0
-        v0 = ov % max(1, 16 - sv + 1) if sv < 16 else 0
+        u0 = ou % (int(16 - su) + 1) if su < 16 else 0
+        v0 = ov % (int(16 - sv) + 1) if sv < 16 else 0
         uvs = [(u0, v0 + sv), (u0, v0), (u0 + su, v0), (u0 + su, v0 + sv)]
         obj.quad(mat, corners, uvs)
 
@@ -121,6 +121,25 @@ def orient(corners, centre):
     if dot(n, sub(mid, centre)) < 0:
         corners = list(reversed(corners))
     return corners
+
+
+def prism(obj, n, radius, y0, y1, side_mat, end_mat):
+    """A solid n-sided prism around the axis: n side quads plus two end caps (split into quads from the centre)."""
+    centre = (0.5, (y0 + y1) / 2, 0.5)
+    phase = math.pi / n
+    corners = [pt(radius, phase + 2 * math.pi * k / n, 0) for k in range(n)]
+    side = 2 * radius * math.sin(math.pi / n) * 16
+    h = (y1 - y0) * 16
+    for k in range(n):
+        a, b = corners[k], corners[(k + 1) % n]
+        quad = [(a[0], y0, a[2]), (b[0], y0, b[2]), (b[0], y1, b[2]), (a[0], y1, a[2])]
+        u0 = (k * 3) % max(1, int(16 - side) + 1)
+        obj.quad(side_mat, orient(quad, centre), [(u0, h), (u0 + side, h), (u0 + side, 0), (u0, 0)])
+    uv = lambda p: (8 + (p[0] - 0.5) / (2 * radius) * 14, 8 + (p[2] - 0.5) / (2 * radius) * 14)
+    for y in (y0, y1):
+        for k in range(0, n, 2):
+            q = [(0.5, y, 0.5)] + [(corners[(k + j) % n][0], y, corners[(k + j) % n][2]) for j in range(3)]
+            obj.quad(end_mat, orient(q, centre), [uv(p) for p in q])
 
 
 def ring(obj, r_in, r_out, y0, y1, segments, mat, phase=0.0):
@@ -167,25 +186,31 @@ def build(r):
         corners = [pt(0.1768, math.pi / 4 + k * math.pi / 2, y) for k in range(4)]
         obj.quad("axis_top", orient(corners, (0.5, 0.5, 0.5)), [(6, 6), (10, 6), (10, 10), (6, 10)])
 
-    # Hub: two log boxes at 0 and 45 degrees make an octagon, with metal caps
-    for a in (0.0, math.pi / 4):
-        oriented_box(obj, a, -0.55, 0.55, -0.55, 0.55, 0.125, 0.875, ("waterwheel_stripped_log", "waterwheel_stripped_log"))
-    for (y0, y1) in ((0.0625, 0.125), (0.875, 0.9375)):
-        oriented_box(obj, math.pi / 4, -0.4, 0.4, -0.4, 0.4, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(0, 0))
+    # Spokes start where neighbours no longer touch; the hub grows to cover their inner ends.
+    half_w = 0.1875
+    spoke_start = max(0.5, half_w / math.sin(math.pi / spokes) + 0.01)
+    hub_r = max(0.6, (spoke_start + 0.08) / math.cos(math.pi / 8))
+    cap = hub_r * 0.67
 
-    # Spokes: front and back, logs
+    # Hub: one solid octagonal log prism (no overlapping faces), with metal caps standing proud of the spokes
+    prism(obj, 8, hub_r, 0.125, 0.875, "waterwheel_stripped_log", "waterwheel_stripped_log")
+    for (y0, y1) in ((0.03125, 0.125), (0.875, 0.96875)):
+        oriented_box(obj, math.pi / 4, -cap, cap, -cap, cap, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(0, 0))
+
+    # Spokes: front and back, logs. They stop just short of the rim's inner chords so no faces overlap.
+    segments = paddles * 2
+    spoke_end = rim_in * math.cos(math.pi / segments) - 0.02
     for i in range(spokes):
         a = 2 * math.pi * i / spokes
         for (y0, y1) in (front, back):
-            oriented_box(obj, a, 0.5, rim_in + 0.05, -0.1875, 0.1875, y0, y1, ("waterwheel_log", "waterwheel_stripped_log"))
+            oriented_box(obj, a, spoke_start, spoke_end, -half_w, half_w, y0, y1, ("waterwheel_log", "waterwheel_stripped_log"))
         # brace between the two rims at the spoke's end
-        oriented_box(obj, a, rim_in - 0.25, rim_in + 0.05, -0.1875, 0.1875, front[1], back[0], ("waterwheel_log", "waterwheel_stripped_log"))
+        oriented_box(obj, a, spoke_end - 0.25, spoke_end, -0.1875, 0.1875, front[1], back[0], ("waterwheel_log", "waterwheel_stripped_log"))
         # metal bracket where the spoke meets the rim
         for (y0, y1) in ((front[0] - 0.03125, front[0]), (back[1], back[1] + 0.03125)):
             oriented_box(obj, a, rim_in - 0.3125, rim_in + 0.125, -0.25, 0.25, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(9, 1))
 
     # Rims (planks)
-    segments = paddles * 2
     for (y0, y1) in (front, back):
         ring(obj, rim_in, rim_out, y0, y1, segments, "waterwheel_plank")
 
