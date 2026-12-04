@@ -1,0 +1,14 @@
+{
+  "ingredient": {
+    "item": "create:industrial_iron_block"
+  },
+  "count": 1,
+  "tier": 4,
+  "stress_multiplier": 4.0,
+  "speed_multiplier": 1.0,
+  "textures": {
+    "planks": "create:block/industrial_iron_block",
+    "log": "create:block/weathered_iron_block",
+    "log_top": "create:block/industrial_iron_block_top"
+  }
+}

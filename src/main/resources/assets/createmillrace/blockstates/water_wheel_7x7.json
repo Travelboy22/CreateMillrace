@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "createmillrace:block/water_wheel_7x7/block"
+    },
+    "axis=y": {
+      "model": "createmillrace:block/water_wheel_7x7/block"
+    },
+    "axis=z": {
+      "model": "createmillrace:block/water_wheel_7x7/block"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="createmillrace"
+version="${mod_version}"
+displayName="Create: Millrace"
+authors="Travelboy22"
+description='''Bigger water wheels (7x7, 9x9 and 11x11) and a Water Wheel Bearing that turns any block build into a spinning water wheel. Wheels and bearings come in data-driven materials (wood, andesite, copper, brass, industrial iron) that packs can change or extend by datapack.'''
+
+[[dependencies.createmillrace]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.createmillrace]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.createmillrace]]
+modId="create"
+type="required"
+versionRange="[6.0.10,6.1)"
+ordering="AFTER"
+side="BOTH"

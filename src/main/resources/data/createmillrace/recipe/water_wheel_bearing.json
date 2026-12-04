@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W",
+    "B"
+  ],
+  "key": {
+    "W": {
+      "item": "create:water_wheel"
+    },
+    "B": {
+      "item": "create:windmill_bearing"
+    }
+  },
+  "result": {
+    "id": "createmillrace:water_wheel_bearing",
+    "count": 1
+  }
+}

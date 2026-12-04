@@ -1,0 +1,31 @@
+{
+  "itemGroup.createmillrace": "Create: Millrace",
+  "block.createmillrace.water_wheel_7x7": "Water Wheel (7x7)",
+  "block.createmillrace.water_wheel_9x9": "Water Wheel (9x9)",
+  "block.createmillrace.water_wheel_11x11": "Water Wheel (11x11)",
+  "block.createmillrace.water_wheel_structure": "Water Wheel",
+  "block.createmillrace.water_wheel_bearing": "Water Wheel Bearing",
+
+  "createmillrace.wheel.tooltip": "Fills a %sx%s square; needs water in the ring around it",
+  "createmillrace.wheel.tooltip_rule": "Water under the wheel + moving water down one side. The side sets the direction.",
+  "createmillrace.wheel.not_enough_space": "Not enough space: the wheel needs a clear %sx%s square",
+  "createmillrace.material.needs": "Needs %s x %s",
+
+  "createmillrace.goggles.wheel": "Water Wheel %s",
+  "createmillrace.goggles.material": "Material:",
+  "createmillrace.goggles.bottom": "Water under the wheel:",
+  "createmillrace.goggles.side_a": "Moving water, left side:",
+  "createmillrace.goggles.side_b": "Moving water, right side:",
+  "createmillrace.goggles.turning": "Turning",
+  "createmillrace.goggles.need_bottom": "Needs water in at least %s cells under the wheel",
+  "createmillrace.goggles.need_side": "Needs moving water in at least %s cells down one side",
+  "createmillrace.goggles.both_sides": "Water on both sides cancels out",
+  "createmillrace.goggles.assemble_hint": "Build a wheel in front, then right-click with an empty hand",
+  "createmillrace.goggles.too_large": "Too large: the wheel may reach at most %s blocks from the axis",
+
+  "material.createmillrace.wood": "Wood",
+  "material.createmillrace.andesite": "Andesite",
+  "material.createmillrace.copper": "Copper",
+  "material.createmillrace.brass": "Brass",
+  "material.createmillrace.industrial_iron": "Industrial Iron"
+}

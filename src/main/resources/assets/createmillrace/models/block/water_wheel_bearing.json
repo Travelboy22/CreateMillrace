@@ -1,0 +1,7 @@
+{
+  "parent": "create:block/bearing/block",
+  "textures": {
+    "back": "create:block/gearbox",
+    "side": "createmillrace:block/water_wheel_bearing_side"
+  }
+}

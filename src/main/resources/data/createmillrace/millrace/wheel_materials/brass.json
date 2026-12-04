@@ -1,0 +1,14 @@
+{
+  "ingredient": {
+    "tag": "c:plates/brass"
+  },
+  "count": 4,
+  "tier": 3,
+  "stress_multiplier": 3.0,
+  "speed_multiplier": 1.0,
+  "textures": {
+    "planks": "create:block/brass_casing",
+    "log": "create:block/brass_block",
+    "log_top": "create:block/brass_block"
+  }
+}

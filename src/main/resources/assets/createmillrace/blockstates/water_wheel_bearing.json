@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "createmillrace:block/water_wheel_bearing",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "createmillrace:block/water_wheel_bearing"
+    },
+    "facing=north": {
+      "model": "createmillrace:block/water_wheel_bearing",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createmillrace:block/water_wheel_bearing",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createmillrace:block/water_wheel_bearing",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "createmillrace:block/water_wheel_bearing",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "parent": "create:block/large_water_wheel/textures",
+  "loader": "neoforge:obj",
+  "flip_v": true,
+  "model": "createmillrace:models/block/water_wheel_9x9/wheel.obj",
+  "textures": {
+    "log": "minecraft:block/spruce_log",
+    "planks": "minecraft:block/spruce_planks",
+    "log_top": "minecraft:block/spruce_log_top"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.1374,
+        0.1374,
+        0.1374
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.1374,
+        0.1374,
+        0.1374
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.10992,
+        0.10992,
+        0.10992
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.10992,
+        0.10992,
+        0.10992
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.10992,
+        0.10992,
+        0.10992
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.10992,
+        0.10992,
+        0.10992
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "scale": [
+        0.10992,
+        0.10992,
+        0.10992
+      ]
+    }
+  }
+}

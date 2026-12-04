@@ -1,0 +1,286 @@
+package dev.travelboy.createmillrace.bearing;
+
+import java.util.List;
+
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.contraptions.AssemblyException;
+import com.simibubi.create.content.contraptions.ControlledContraptionEntity;
+import com.simibubi.create.content.contraptions.bearing.BearingBlock;
+import com.simibubi.create.content.contraptions.bearing.BearingContraption;
+import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+
+import dev.travelboy.createmillrace.MillraceConfig;
+import dev.travelboy.createmillrace.material.AppliedMaterial;
+import dev.travelboy.createmillrace.material.WheelMaterials;
+import dev.travelboy.createmillrace.wheel.SpinRule;
+import dev.travelboy.createmillrace.wheel.WaterTooltip;
+import net.createmod.catnip.lang.LangBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * A bearing that turns any wheel built in front of it into a water wheel, using Create's own bearing contraption
+ * (so the whole build, including the block on the bearing's face, rotates like a windmill's sails do).
+ * <p>
+ * After assembly it measures the wheel: if its blocks reach N blocks from the axis, it needs water in the ring
+ * N+1 blocks out, by the same {@link SpinRule} as the fixed big wheels, over every layer of the wheel's depth.
+ */
+public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity implements WheelMaterials.Target {
+	private SpinRule.Result water = SpinRule.Result.NONE;
+	private AppliedMaterial material = AppliedMaterial.DEFAULT;
+	private int ring;
+	private int depthMin;
+	private int depthMax;
+	private int checkTimer;
+
+	public WaterWheelBearingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	@Override
+	public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+		super.addBehaviours(behaviours);
+		// Direction comes from the water, not from a scroll option.
+		behaviours.remove(movementMode);
+	}
+
+	@Override
+	protected boolean isWindmill() {
+		return true;
+	}
+
+	@Override
+	public boolean isWoodenTop() {
+		return true;
+	}
+
+	public SpinRule.Result water() {
+		return water;
+	}
+
+	public int ring() {
+		return ring;
+	}
+
+	public int layers() {
+		return running ? depthMax - depthMin + 1 : 0;
+	}
+
+	public void toggleAssembly() {
+		if (running)
+			disassemble();
+		else
+			assembleNextTick = true;
+	}
+
+	/** For tests and commands: assemble on the next tick. */
+	public void requestAssembly() {
+		if (!running)
+			assembleNextTick = true;
+	}
+
+	@Override
+	public AppliedMaterial getMaterial() {
+		return material;
+	}
+
+	@Override
+	public void setMaterial(AppliedMaterial material) {
+		this.material = material;
+		notifyUpdate();
+		if (level != null && !level.isClientSide)
+			updateGeneratedRotation();
+	}
+
+	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
+		if (level == null)
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, false, 1);
+	}
+
+	@Override
+	public void assemble() {
+		if (!(level.getBlockState(worldPosition).getBlock() instanceof BearingBlock))
+			return;
+
+		Direction direction = getBlockState().getValue(BearingBlock.FACING);
+		BearingContraption contraption = new BearingContraption(false, direction);
+		BlockPos anchor = worldPosition.relative(direction);
+		WheelAttachment.begin(anchor, direction);
+		try {
+			if (!contraption.assemble(level, worldPosition))
+				return;
+			lastException = null;
+		} catch (AssemblyException e) {
+			lastException = e;
+			sendData();
+			return;
+		} finally {
+			WheelAttachment.end();
+		}
+
+		measure(contraption, direction);
+
+		contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
+		movedContraption = ControlledContraptionEntity.create(level, this, contraption);
+		movedContraption.setPos(anchor.getX(), anchor.getY(), anchor.getZ());
+		movedContraption.setRotationAxis(direction.getAxis());
+		level.addFreshEntity(movedContraption);
+
+		AllSoundEvents.CONTRAPTION_ASSEMBLE.playOnServer(level, worldPosition);
+
+		running = true;
+		angle = 0;
+		water = evaluate();
+		sendData();
+		updateGeneratedRotation();
+	}
+
+	private void measure(BearingContraption contraption, Direction facing) {
+		Direction.Axis axis = facing.getAxis();
+		int maxPlane = 0, dMin = Integer.MAX_VALUE, dMax = Integer.MIN_VALUE;
+		for (BlockPos p : contraption.getBlocks().keySet()) {
+			int d = axis.choose(p.getX(), p.getY(), p.getZ());
+			int a = axis == Direction.Axis.X ? p.getZ() : p.getX();
+			maxPlane = Math.max(maxPlane, Math.max(Math.abs(a), Math.abs(p.getY())));
+			dMin = Math.min(dMin, d);
+			dMax = Math.max(dMax, d);
+		}
+		ring = maxPlane + 1;
+		depthMin = dMin == Integer.MAX_VALUE ? 0 : dMin;
+		depthMax = dMax == Integer.MIN_VALUE ? 0 : dMax;
+	}
+
+	private SpinRule.Result evaluate() {
+		if (!running || ring < 1 || ring - 1 > MillraceConfig.bearingMaxRadius())
+			return SpinRule.Result.NONE;
+		Direction facing = getBlockState().getValue(BearingBlock.FACING);
+		BlockPos anchor = worldPosition.relative(facing);
+		return SpinRule.evaluate(level, anchor, facing.getAxis(), ring, ring - 1, depthMin, depthMax);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (level.isClientSide || !running)
+			return;
+		if (++checkTimer < MillraceConfig.waterCheckInterval())
+			return;
+		checkTimer = 0;
+		updateWater();
+	}
+
+	public void updateWater() {
+		if (level == null || level.isClientSide)
+			return;
+		SpinRule.Result result = evaluate();
+		boolean statsChanged = WheelMaterials.get(material.id())
+			.map(m -> {
+				if (m.stressMultiplier() == material.stressMultiplier() && m.speedMultiplier() == material.speedMultiplier())
+					return false;
+				material = material.withStats(m);
+				return true;
+			})
+			.orElse(false);
+		boolean directionChanged = result.direction() != water.direction();
+		boolean changed = !result.equals(water);
+		water = result;
+		if (directionChanged || statsChanged)
+			updateGeneratedRotation();
+		else if (changed)
+			sendData();
+	}
+
+	@Override
+	public void onSpeedChanged(float prevSpeed) {
+		// Like Create's windmill: a speed change must not queue a re-assembly.
+		boolean keep = assembleNextTick;
+		super.onSpeedChanged(prevSpeed);
+		assembleNextTick = keep;
+	}
+
+	@Override
+	public void disassemble() {
+		super.disassemble();
+		water = SpinRule.Result.NONE;
+	}
+
+	public float baseSpeed() {
+		if (ring < 1)
+			return 0;
+		return MillraceConfig.bearingSpeed(ring) * material.speedMultiplier();
+	}
+
+	public float totalStress() {
+		if (ring < 1)
+			return 0;
+		return MillraceConfig.bearingStress(ring, depthMax - depthMin + 1) * material.stressMultiplier();
+	}
+
+	@Override
+	public float getGeneratedSpeed() {
+		if (!running)
+			return 0;
+		return water.direction() * baseSpeed();
+	}
+
+	@Override
+	public float calculateAddedStressCapacity() {
+		float speed = Math.abs(baseSpeed());
+		float capacity = speed == 0 ? 0 : totalStress() / speed;
+		this.lastCapacityProvided = capacity;
+		return capacity;
+	}
+
+	@Override
+	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+		super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+		if (!running) {
+			WaterTooltip.add(tooltip, material, SpinRule.Result.NONE, "-", true);
+			new LangBuilder("createmillrace").translate("goggles.assemble_hint")
+				.style(ChatFormatting.GRAY)
+				.forGoggles(tooltip, 1);
+			return true;
+		}
+		int span = ring * 2 - 1;
+		String size = span + "x" + span + "x" + (depthMax - depthMin + 1);
+		WaterTooltip.add(tooltip, material, water, size, true);
+		if (ring - 1 > MillraceConfig.bearingMaxRadius())
+			new LangBuilder("createmillrace").translate("goggles.too_large", MillraceConfig.bearingMaxRadius())
+				.style(ChatFormatting.RED)
+				.forGoggles(tooltip, 1);
+		return true;
+	}
+
+	@Override
+	public void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+		tag.put("Water", water.write());
+		tag.put("Material", material.write());
+		tag.putInt("Ring", ring);
+		tag.putInt("DepthMin", depthMin);
+		tag.putInt("DepthMax", depthMax);
+		super.write(tag, registries, clientPacket);
+	}
+
+	@Override
+	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+		water = SpinRule.Result.read(tag.getCompound("Water"));
+		material = AppliedMaterial.read(tag.getCompound("Material"), registries.lookupOrThrow(Registries.BLOCK));
+		ring = tag.getInt("Ring");
+		depthMin = tag.getInt("DepthMin");
+		depthMax = tag.getInt("DepthMax");
+		super.read(tag, registries, clientPacket);
+	}
+}

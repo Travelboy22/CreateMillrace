@@ -1,0 +1,151 @@
+package dev.travelboy.createmillrace.wheel;
+
+import java.util.List;
+
+import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.IRotate;
+
+import dev.travelboy.createmillrace.MillraceConfig;
+import dev.travelboy.createmillrace.material.AppliedMaterial;
+import dev.travelboy.createmillrace.material.WheelMaterials;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity implements WheelMaterials.Target {
+	private SpinRule.Result water = SpinRule.Result.NONE;
+	private AppliedMaterial material = AppliedMaterial.DEFAULT;
+
+	public BigWaterWheelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+		setLazyTickRate(MillraceConfig.waterCheckInterval());
+	}
+
+	public WheelSize size() {
+		return getBlockState().getBlock() instanceof BigWaterWheelBlock b ? b.size() : WheelSize.SEVEN;
+	}
+
+	public Axis axis() {
+		BlockState state = getBlockState();
+		return state.getBlock() instanceof IRotate r ? r.getRotationAxis(state) : Axis.X;
+	}
+
+	public SpinRule.Result water() {
+		return water;
+	}
+
+	@Override
+	public AppliedMaterial getMaterial() {
+		return material;
+	}
+
+	@Override
+	public void setMaterial(AppliedMaterial material) {
+		this.material = material;
+		notifyUpdate();
+		refreshCapacity();
+	}
+
+	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
+		if (level == null)
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, true, size().upgradeCostFactor());
+	}
+
+	@Override
+	public void lazyTick() {
+		super.lazyTick();
+		updateWater();
+	}
+
+	/** Re-checks the water and the material's datapack stats; updates the speed if anything changed. */
+	public void updateWater() {
+		if (level == null || level.isClientSide)
+			return;
+		WheelSize size = size();
+		SpinRule.Result result = SpinRule.evaluate(level, worldPosition, axis(), size.ring, size.halfWidth(), 0, 0);
+
+		boolean statsChanged = WheelMaterials.get(material.id())
+			.map(m -> {
+				if (m.stressMultiplier() == material.stressMultiplier() && m.speedMultiplier() == material.speedMultiplier())
+					return false;
+				material = material.withStats(m);
+				return true;
+			})
+			.orElse(false);
+
+		boolean directionChanged = result.direction() != water.direction();
+		boolean changed = !result.equals(water);
+		water = result;
+		if (directionChanged || statsChanged)
+			updateGeneratedRotation();
+		else if (changed)
+			sendData();
+	}
+
+	private void refreshCapacity() {
+		if (level != null && !level.isClientSide)
+			updateGeneratedRotation();
+	}
+
+	public float baseSpeed() {
+		return MillraceConfig.wheelSpeed(size()) * material.speedMultiplier();
+	}
+
+	/** Total SU at full speed. */
+	public float totalStress() {
+		return MillraceConfig.wheelStress(size()) * material.stressMultiplier();
+	}
+
+	@Override
+	public float getGeneratedSpeed() {
+		return water.direction() * baseSpeed();
+	}
+
+	@Override
+	public float calculateAddedStressCapacity() {
+		float speed = Math.abs(baseSpeed());
+		float capacity = speed == 0 ? 0 : totalStress() / speed;
+		this.lastCapacityProvided = capacity;
+		return capacity;
+	}
+
+	@Override
+	protected AABB createRenderBoundingBox() {
+		return new AABB(worldPosition).inflate(size().ring + 1);
+	}
+
+	@Override
+	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+		boolean added = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+		WaterTooltip.add(tooltip, material, water, size().span() + "x" + size().span(), false);
+		return true;
+	}
+
+	@Override
+	protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+		super.write(tag, registries, clientPacket);
+		tag.put("Water", water.write());
+		tag.put("Material", material.write());
+	}
+
+	@Override
+	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+		super.read(tag, registries, clientPacket);
+		water = SpinRule.Result.read(tag.getCompound("Water"));
+		AppliedMaterial before = material;
+		material = AppliedMaterial.read(tag.getCompound("Material"), registries.lookupOrThrow(Registries.BLOCK));
+		if (clientPacket && !before.sameAs(material) && level != null)
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 16);
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "ingredient": {
+    "tag": "minecraft:planks"
+  },
+  "count": 1,
+  "tier": 0,
+  "stress_multiplier": 1.0,
+  "speed_multiplier": 1.0,
+  "retexture_from_item": true
+}

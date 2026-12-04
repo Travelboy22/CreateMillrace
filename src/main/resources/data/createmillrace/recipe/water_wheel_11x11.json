@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LPL",
+    "PWP",
+    "LPL"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:logs"
+    },
+    "L": {
+      "item": "create:large_water_wheel"
+    },
+    "W": {
+      "item": "createmillrace:water_wheel_9x9"
+    }
+  },
+  "result": {
+    "id": "createmillrace:water_wheel_11x11",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "ingredient": {
+    "tag": "c:plates/copper"
+  },
+  "count": 4,
+  "tier": 2,
+  "stress_multiplier": 2.0,
+  "speed_multiplier": 1.0,
+  "textures": {
+    "planks": "create:block/copper_casing",
+    "log": "minecraft:block/cut_copper",
+    "log_top": "minecraft:block/cut_copper"
+  }
+}

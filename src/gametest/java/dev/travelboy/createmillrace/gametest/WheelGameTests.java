@@ -1,0 +1,411 @@
+package dev.travelboy.createmillrace.gametest;
+
+import java.util.List;
+
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import com.simibubi.create.content.kinetics.waterwheel.WaterWheelBlockEntity;
+
+import dev.travelboy.createmillrace.MillraceConfig;
+import dev.travelboy.createmillrace.bearing.WaterWheelBearingBlock;
+import dev.travelboy.createmillrace.bearing.WaterWheelBearingBlockEntity;
+import dev.travelboy.createmillrace.material.AppliedMaterial;
+import dev.travelboy.createmillrace.material.WheelMaterials;
+import dev.travelboy.createmillrace.registry.MillraceBlocks;
+import dev.travelboy.createmillrace.wheel.BigWaterWheelBlock;
+import dev.travelboy.createmillrace.wheel.BigWaterWheelBlockEntity;
+import dev.travelboy.createmillrace.wheel.BigWheelStructuralBlock;
+import dev.travelboy.createmillrace.wheel.SpinRule;
+import dev.travelboy.createmillrace.wheel.WheelSize;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Dev-only tests (not in the mod jar). Every wheel turns around the Z axis in the middle of a 20x18x9 empty
+ * structure, inside a one-block-deep glass slot so the water stays in the wheel's plane.
+ */
+@GameTestHolder("createmillrace")
+@PrefixGameTestTemplate(false)
+public class WheelGameTests {
+	private static final String T = "empty_wheel";
+	private static final int CX = 9, CZ = 4;
+
+	// ------------------------------------------------------------------ rig
+
+	/** A glass slot around a wheel of the given ring, with helpers to add water. */
+	private record Rig(GameTestHelper h, int ring, int cy, boolean bearing) {
+		static Rig of(GameTestHelper h, int ring, boolean bearing) {
+			Rig rig = new Rig(h, ring, ring + 2, bearing);
+			rig.build();
+			return rig;
+		}
+
+		BlockPos centre() {
+			return new BlockPos(CX, cy, CZ);
+		}
+
+		void build() {
+			int r = ring;
+			for (int x = CX - r - 1; x <= CX + r + 1; x++)
+				for (int z = CZ - 1; z <= CZ + 1; z++)
+					h.setBlock(new BlockPos(x, cy - r - 1, z), Blocks.STONE);
+			for (int x = CX - r - 1; x <= CX + r + 1; x++)
+				for (int y = cy - r; y <= cy + r + 1; y++) {
+					if (!(bearing && x == CX && y == cy))
+						h.setBlock(new BlockPos(x, y, CZ - 1), Blocks.GLASS);
+					h.setBlock(new BlockPos(x, y, CZ + 1), Blocks.GLASS);
+				}
+			for (int y = cy - r; y <= cy + r + 1; y++) {
+				h.setBlock(new BlockPos(CX - r - 1, y, CZ), Blocks.GLASS);
+				h.setBlock(new BlockPos(CX + r + 1, y, CZ), Blocks.GLASS);
+			}
+		}
+
+		/** Water sources under the wheel: {@code count} cells of the bottom edge, from the left. */
+		Rig bottom(int count) {
+			for (int i = 0; i < count; i++)
+				h.setBlock(new BlockPos(CX - (ring - 1) + i, cy - ring, CZ), Blocks.WATER);
+			return this;
+		}
+
+		Rig bottom() {
+			return bottom(ring * 2 - 1);
+		}
+
+		/** A source above the top corner of one side, so water falls down that side of the ring. */
+		Rig side(int s) {
+			h.setBlock(new BlockPos(CX + s * (ring - 1), cy + ring + 1, CZ), Blocks.STONE);
+			h.setBlock(new BlockPos(CX + s * ring, cy + ring + 1, CZ), Blocks.WATER);
+			return this;
+		}
+	}
+
+	private static BigWaterWheelBlockEntity placeWheel(GameTestHelper h, WheelSize size, BlockPos pos) {
+		BlockState state = MillraceBlocks.WHEELS.get(size).get().defaultBlockState()
+			.setValue(BigWaterWheelBlock.AXIS, Axis.Z);
+		h.setBlock(pos, state);
+		return (BigWaterWheelBlockEntity) h.getBlockEntity(pos);
+	}
+
+	private static void assertTrue(GameTestHelper h, boolean ok, String message) {
+		if (!ok)
+			h.fail(message);
+	}
+
+	// ------------------------------------------------------------------ placement
+
+	private static void placement(GameTestHelper h, WheelSize size) {
+		BlockPos centre = new BlockPos(CX, size.ring + 2, CZ);
+		placeWheel(h, size, centre);
+		h.succeedWhen(() -> {
+			int hw = size.halfWidth();
+			for (int u = -hw; u <= hw; u++)
+				for (int v = -hw; v <= hw; v++) {
+					if (u == 0 && v == 0)
+						continue;
+					BlockPos p = centre.offset(u, v, 0);
+					BlockState s = h.getBlockState(p);
+					if (!s.is(MillraceBlocks.STRUCTURE.get()))
+						h.fail("no structure at " + u + "," + v);
+					if (s.getValue(BigWheelStructuralBlock.FACING) != BigWaterWheelBlock.towardsCentre(Axis.Z, u, v))
+						h.fail("structure at " + u + "," + v + " points the wrong way");
+				}
+			// nothing outside the square
+			h.assertBlockNotPresent(MillraceBlocks.STRUCTURE.get(), centre.offset(hw + 1, 0, 0));
+			h.assertBlockNotPresent(MillraceBlocks.STRUCTURE.get(), centre.offset(0, 0, 1));
+		});
+	}
+
+	@GameTest(template = T)
+	public static void placement7x7(GameTestHelper h) {
+		placement(h, WheelSize.SEVEN);
+	}
+
+	@GameTest(template = T)
+	public static void placement9x9(GameTestHelper h) {
+		placement(h, WheelSize.NINE);
+	}
+
+	@GameTest(template = T)
+	public static void placement11x11(GameTestHelper h) {
+		placement(h, WheelSize.ELEVEN);
+	}
+
+	@GameTest(template = T)
+	public static void placementBlockedBySolidBlock(GameTestHelper h) {
+		BlockPos centre = new BlockPos(CX, 5, CZ);
+		h.setBlock(centre.offset(2, 2, 0), Blocks.STONE);
+		placeWheel(h, WheelSize.SEVEN, centre);
+		// a forced placement next to an obstacle breaks itself on its first tick
+		h.succeedWhen(() -> h.assertBlockNotPresent(MillraceBlocks.WHEELS.get(WheelSize.SEVEN).get(), centre));
+	}
+
+	@GameTest(template = T)
+	public static void breakingStructureBreaksWheel(GameTestHelper h) {
+		BlockPos centre = new BlockPos(CX, 5, CZ);
+		placeWheel(h, WheelSize.SEVEN, centre);
+		h.runAfterDelay(5, () -> {
+			h.destroyBlock(centre.offset(-2, -2, 0));
+			h.succeedWhen(() -> {
+				h.assertBlockNotPresent(MillraceBlocks.WHEELS.get(WheelSize.SEVEN).get(), centre);
+				h.assertBlockNotPresent(MillraceBlocks.STRUCTURE.get(), centre.offset(2, 2, 0));
+			});
+		});
+	}
+
+	// ------------------------------------------------------------------ water requirement
+
+	private static void expectStill(GameTestHelper h, Rig rig, WheelSize size, String why) {
+		BigWaterWheelBlockEntity be = placeWheel(h, size, rig.centre());
+		h.runAfterDelay(80, () -> {
+			be.updateWater();
+			assertTrue(h, be.water().direction() == 0, why + ": wheel turns (" + be.water() + ")");
+			assertTrue(h, be.getSpeed() == 0, why + ": speed " + be.getSpeed());
+			h.succeed();
+		});
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void noWaterNoSpin(GameTestHelper h) {
+		expectStill(h, Rig.of(h, 3, false), WheelSize.SEVEN, "no water");
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bottomOnlyNoSpin(GameTestHelper h) {
+		expectStill(h, Rig.of(h, 3, false).bottom(), WheelSize.SEVEN, "water only under the wheel");
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void sideOnlyNoSpin(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, false).side(1);
+		// stop the falling water from spreading under the wheel
+		for (int x = CX - 2; x <= CX + 2; x++)
+			h.setBlock(new BlockPos(x, rig.cy() - 3, CZ), Blocks.STONE);
+		expectStill(h, rig, WheelSize.SEVEN, "water only down one side");
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void tooLittleBottomWaterNoSpin(GameTestHelper h) {
+		// 2 of 5 bottom cells (needs 3), with a stone floor where the rest would be so the side water can't fill it
+		Rig rig = Rig.of(h, 3, false).bottom(2).side(1);
+		for (int x = CX; x <= CX + 2; x++)
+			h.setBlock(new BlockPos(x, rig.cy() - 3, CZ), Blocks.STONE);
+		expectStill(h, rig, WheelSize.SEVEN, "too little water under the wheel");
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bothSidesCancel(GameTestHelper h) {
+		expectStill(h, Rig.of(h, 3, false).bottom().side(1).side(-1), WheelSize.SEVEN, "water down both sides");
+	}
+
+	// ------------------------------------------------------------------ spin direction
+
+	private static void spins(GameTestHelper h, WheelSize size, int side) {
+		Rig rig = Rig.of(h, size.ring, false).bottom().side(side);
+		BigWaterWheelBlockEntity be = placeWheel(h, size, rig.centre());
+		int expected = SpinRule.sideDirection(Axis.Z, side);
+		h.succeedWhen(() -> {
+			be.updateWater();
+			assertTrue(h, be.water().direction() == expected,
+				"direction " + be.water().direction() + ", expected " + expected + " (" + be.water() + ")");
+			float speed = expected * MillraceConfig.wheelSpeed(size);
+			assertTrue(h, Math.abs(be.getSpeed() - speed) < 1e-3, "speed " + be.getSpeed() + ", expected " + speed);
+		});
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void spin7x7Right(GameTestHelper h) {
+		spins(h, WheelSize.SEVEN, 1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void spin7x7Left(GameTestHelper h) {
+		spins(h, WheelSize.SEVEN, -1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 240)
+	public static void spin9x9Right(GameTestHelper h) {
+		spins(h, WheelSize.NINE, 1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 240)
+	public static void spin9x9Left(GameTestHelper h) {
+		spins(h, WheelSize.NINE, -1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 260)
+	public static void spin11x11Right(GameTestHelper h) {
+		spins(h, WheelSize.ELEVEN, 1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 260)
+	public static void spin11x11Left(GameTestHelper h) {
+		spins(h, WheelSize.ELEVEN, -1);
+	}
+
+	@GameTest(template = T)
+	public static void sidesTurnOppositeWays(GameTestHelper h) {
+		for (Axis axis : List.of(Axis.X, Axis.Z))
+			assertTrue(h, SpinRule.sideDirection(axis, 1) == -SpinRule.sideDirection(axis, -1)
+				&& SpinRule.sideDirection(axis, 1) != 0, "sides on axis " + axis + " don't turn opposite ways");
+		h.succeed();
+	}
+
+	/** Water falling past the same side turns Create's own small wheel the same way as a big wheel. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void directionMatchesCreateWheel(GameTestHelper h) {
+		BlockPos small = new BlockPos(CX, 3, CZ);
+		for (int x = CX - 2; x <= CX + 2; x++)
+			for (int z = CZ - 1; z <= CZ + 1; z++)
+				h.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+		for (int y = 3; y <= 6; y++) {
+			h.setBlock(new BlockPos(CX + 1, y, CZ - 1), Blocks.GLASS);
+			h.setBlock(new BlockPos(CX + 1, y, CZ + 1), Blocks.GLASS);
+			h.setBlock(new BlockPos(CX + 2, y, CZ), Blocks.GLASS);
+		}
+		h.setBlock(new BlockPos(CX, 5, CZ), Blocks.STONE);
+		h.setBlock(new BlockPos(CX + 1, 5, CZ), Blocks.WATER);
+		h.setBlock(small, AllBlocks.WATER_WHEEL.getDefaultState().setValue(DirectionalKineticBlock.FACING, Direction.SOUTH));
+		int ours = SpinRule.sideDirection(Axis.Z, 1);
+		h.succeedWhen(() -> {
+			WaterWheelBlockEntity be = (WaterWheelBlockEntity) h.getBlockEntity(small);
+			be.determineAndApplyFlowScore();
+			assertTrue(h, be.getSpeed() != 0, "Create's wheel does not turn");
+			assertTrue(h, Math.signum(be.getSpeed()) == ours,
+				"Create's wheel turns " + be.getSpeed() + ", big wheels would turn " + ours);
+		});
+	}
+
+	// ------------------------------------------------------------------ materials
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void brassUpgradeMultipliesStress(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, false).bottom().side(1);
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
+		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack sheets = new ItemStack(com.simibubi.create.AllItems.BRASS_SHEET.get(), 16);
+		player.setItemInHand(InteractionHand.MAIN_HAND, sheets);
+		h.runAfterDelay(2, () -> {
+			ItemInteractionResult result = be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets);
+			assertTrue(h, result == ItemInteractionResult.SUCCESS, "brass not applied: " + result);
+			assertTrue(h, sheets.getCount() == 16 - 4 * WheelSize.SEVEN.upgradeCostFactor(), "cost " + sheets.getCount());
+			assertTrue(h, be.getMaterial().id().getPath().equals("brass"), "material " + be.getMaterial().id());
+			float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 3;
+			assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "stress " + be.totalStress() + " != " + expected);
+			// applying the same material again does nothing
+			assertTrue(h, be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets)
+				== ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, "re-applied brass");
+			h.succeedWhen(() -> {
+				be.updateWater();
+				assertTrue(h, be.getSpeed() != 0, "not turning");
+				float perRpm = be.calculateAddedStressCapacity();
+				assertTrue(h, Math.abs(perRpm * Math.abs(be.getSpeed()) - expected) < 1,
+					"capacity " + perRpm * Math.abs(be.getSpeed()));
+			});
+		});
+	}
+
+	@GameTest(template = T)
+	public static void planksRetextureLikeCreate(GameTestHelper h) {
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
+		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack birch = new ItemStack(Items.BIRCH_PLANKS, 8);
+		h.runAfterDelay(2, () -> {
+			be.applyMaterial(player, InteractionHand.MAIN_HAND, birch);
+			assertTrue(h, be.getMaterial().id().equals(AppliedMaterial.WOOD), "not wood");
+			assertTrue(h, be.getMaterial().planks().map(s -> s.is(Blocks.BIRCH_PLANKS)).orElse(false), "not birch");
+			assertTrue(h, birch.getCount() == 8 - 2, "cost " + birch.getCount());
+			h.succeed();
+		});
+	}
+
+	@GameTest(template = T)
+	public static void defaultMaterialsLoaded(GameTestHelper h) {
+		for (String id : List.of("wood", "andesite", "copper", "brass", "industrial_iron"))
+			assertTrue(h, WheelMaterials.get(dev.travelboy.createmillrace.CreateMillrace.id(id)).isPresent(),
+				"material " + id + " missing");
+		assertTrue(h, WheelMaterials.find(new ItemStack(com.simibubi.create.AllItems.ANDESITE_ALLOY.get()), true)
+			.map(e -> e.getKey().getPath().equals("andesite")).orElse(false), "andesite alloy is not andesite");
+		h.succeed();
+	}
+
+	// ------------------------------------------------------------------ bearing
+
+	private static WaterWheelBearingBlockEntity bearingWheel(GameTestHelper h, Rig rig) {
+		BlockPos c = rig.centre();
+		for (int x = -2; x <= 2; x++)
+			for (int y = -2; y <= 2; y++)
+				h.setBlock(c.offset(x, y, 0), Blocks.SPRUCE_PLANKS);
+		BlockPos bearingPos = c.north();
+		h.setBlock(bearingPos, MillraceBlocks.WATER_WHEEL_BEARING.get().defaultBlockState()
+			.setValue(WaterWheelBearingBlock.FACING, Direction.SOUTH));
+		WaterWheelBearingBlockEntity be = (WaterWheelBearingBlockEntity) h.getBlockEntity(bearingPos);
+		be.requestAssembly();
+		return be;
+	}
+
+	private static void bearingSpins(GameTestHelper h, int side) {
+		Rig rig = Rig.of(h, 3, true).bottom().side(side);
+		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
+		int expected = SpinRule.sideDirection(Axis.Z, side);
+		h.succeedWhen(() -> {
+			assertTrue(h, be.isRunning(), "not assembled");
+			assertTrue(h, be.getMovedContraption() != null
+				&& be.getMovedContraption().getContraption().getBlocks().size() == 25,
+				"wheel should be 25 blocks without glue, walls not included");
+			assertTrue(h, be.ring() == 3, "ring " + be.ring());
+			// the centre block left the world: it turns with the contraption
+			h.assertBlockNotPresent(Blocks.SPRUCE_PLANKS, rig.centre());
+			be.updateWater();
+			assertTrue(h, be.water().direction() == expected, "direction " + be.water());
+			assertTrue(h, Math.signum(be.getSpeed()) == expected, "speed " + be.getSpeed());
+		});
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bearingSpinsRight(GameTestHelper h) {
+		bearingSpins(h, 1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bearingSpinsLeft(GameTestHelper h) {
+		bearingSpins(h, -1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bearingWithoutWaterStaysStill(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, true);
+		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
+		h.runAfterDelay(60, () -> {
+			be.updateWater();
+			assertTrue(h, be.isRunning(), "should stay assembled without water");
+			assertTrue(h, be.getSpeed() == 0, "turns without water: " + be.getSpeed());
+			h.succeed();
+		});
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bearingStressScalesWithSize(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, true).bottom().side(1);
+		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
+		h.succeedWhen(() -> {
+			assertTrue(h, be.isRunning(), "not assembled");
+			float expected = MillraceConfig.bearingStress(3, 1);
+			assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "stress " + be.totalStress());
+			assertTrue(h, expected < MillraceConfig.wheelStress(WheelSize.SEVEN), "bearing wheel should give less than a fixed 7x7");
+		});
+	}
+}
