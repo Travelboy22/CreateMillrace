@@ -8,6 +8,15 @@
   "creative_tab": "createmillrace:main",
   "model": "createmillrace:millwrights_handbook",
   "book_texture": "patchouli:textures/gui/book_brown.png",
+  "nameplate_color": "E0B25A",
+  "header_color": "4A2E17",
+  "link_color": "2F6CB0",
+  "link_hover_color": "5FA8E0",
+  "progress_bar_color": "C9952C",
+  "progress_bar_background": "5E3B1E",
+  "macros": {
+    "$(item)": "$(#8A5F14)"
+  },
   "advancements_tab": "createmillrace:root",
   "show_progress": true,
   "version": 1
