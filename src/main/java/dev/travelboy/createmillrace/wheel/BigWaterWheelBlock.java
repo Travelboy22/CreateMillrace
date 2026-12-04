@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -116,9 +115,10 @@ public class BigWaterWheelBlock extends RotatedPillarKineticBlock implements IBE
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-		Player player, InteractionHand hand, BlockHitResult hit) {
-		return onBlockEntityUseItemOn(level, pos, be -> be.applyMaterial(player, hand, stack));
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+		BlockHitResult hit) {
+		ItemStack stack = player.getItemInHand(hand);
+		return onBlockEntityUse(level, pos, be -> be.applyMaterial(player, hand, stack));
 	}
 
 	@Override

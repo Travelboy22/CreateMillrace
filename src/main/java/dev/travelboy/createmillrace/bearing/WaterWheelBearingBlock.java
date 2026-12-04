@@ -7,7 +7,7 @@ import dev.travelboy.createmillrace.registry.MillraceBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -42,19 +42,20 @@ public class WaterWheelBearingBlock extends BearingBlock implements IBE<WaterWhe
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-		Player player, InteractionHand hand, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+		BlockHitResult hit) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (!player.mayBuild())
-			return ItemInteractionResult.FAIL;
+			return InteractionResult.FAIL;
 		if (player.isShiftKeyDown())
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS;
 		if (stack.isEmpty()) {
 			if (level.isClientSide)
-				return ItemInteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS;
 			withBlockEntityDo(level, pos, WaterWheelBearingBlockEntity::toggleAssembly);
-			return ItemInteractionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
-		return onBlockEntityUseItemOn(level, pos, be -> be.applyMaterial(player, hand, stack));
+		return onBlockEntityUse(level, pos, be -> be.applyMaterial(player, hand, stack));
 	}
 
 	@Override

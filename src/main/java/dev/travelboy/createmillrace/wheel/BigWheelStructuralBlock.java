@@ -1,6 +1,5 @@
 package dev.travelboy.createmillrace.wheel;
 
-import com.mojang.serialization.MapCodec;
 import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 
@@ -10,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,16 +31,10 @@ import net.minecraft.world.phys.HitResult;
  * {@link BigWaterWheelBlock}. Works like Create's water wheel structure block, for chains of any length.
  */
 public class BigWheelStructuralBlock extends DirectionalBlock implements IWrenchable, IProxyHoveringInformation {
-	public static final MapCodec<BigWheelStructuralBlock> CODEC = simpleCodec(BigWheelStructuralBlock::new);
 	private static final int MAX_CHAIN = 16;
 
 	public BigWheelStructuralBlock(Properties properties) {
 		super(properties);
-	}
-
-	@Override
-	protected MapCodec<? extends DirectionalBlock> codec() {
-		return CODEC;
 	}
 
 	@Override
@@ -112,17 +104,18 @@ public class BigWheelStructuralBlock extends DirectionalBlock implements IWrench
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-		Player player, InteractionHand hand, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+		BlockHitResult hit) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (!stillValid(level, pos, state))
-			return ItemInteractionResult.FAIL;
+			return InteractionResult.FAIL;
 		if (!(level.getBlockEntity(getMaster(level, pos, state)) instanceof BigWaterWheelBlockEntity be))
-			return ItemInteractionResult.FAIL;
+			return InteractionResult.FAIL;
 		return be.applyMaterial(player, hand, stack);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos,
+	public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos,
 		Player player) {
 		BlockState master = level.getBlockState(getMaster(level, pos, state));
 		if (master.getBlock() instanceof BigWaterWheelBlock)
@@ -131,24 +124,24 @@ public class BigWheelStructuralBlock extends DirectionalBlock implements IWrench
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
 		if (stillValid(level, pos, state))
 			level.destroyBlock(getMaster(level, pos, state), true);
 	}
 
 	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+	public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		if (stillValid(level, pos, state)) {
 			BlockPos master = getMaster(level, pos, state);
 			level.destroyBlockProgress(master.hashCode(), master, -1);
 			if (!level.isClientSide() && player.isCreative())
 				level.destroyBlock(master, false);
 		}
-		return super.playerWillDestroy(level, pos, state, player);
+		super.playerWillDestroy(level, pos, state, player);
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level,
+	public BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level,
 		BlockPos pos, BlockPos facingPos) {
 		if (stillValid(level, pos, state)) {
 			BlockPos master = getMaster(level, pos, state);
@@ -163,7 +156,7 @@ public class BigWheelStructuralBlock extends DirectionalBlock implements IWrench
 	}
 
 	@Override
-	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (!stillValid(level, pos, state))
 			level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 	}

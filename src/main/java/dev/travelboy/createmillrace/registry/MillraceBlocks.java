@@ -11,24 +11,25 @@ import dev.travelboy.createmillrace.wheel.BigWheelStructuralBlock;
 import dev.travelboy.createmillrace.wheel.WheelSize;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class MillraceBlocks {
-	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateMillrace.MOD_ID);
-	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateMillrace.MOD_ID);
+	public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, CreateMillrace.MOD_ID);
+	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, CreateMillrace.MOD_ID);
 
-	public static final Map<WheelSize, DeferredBlock<BigWaterWheelBlock>> WHEELS = new EnumMap<>(WheelSize.class);
-	public static final Map<WheelSize, DeferredItem<BigWaterWheelBlockItem>> WHEEL_ITEMS = new EnumMap<>(WheelSize.class);
+	public static final Map<WheelSize, RegistryObject<BigWaterWheelBlock>> WHEELS = new EnumMap<>(WheelSize.class);
+	public static final Map<WheelSize, RegistryObject<BigWaterWheelBlockItem>> WHEEL_ITEMS = new EnumMap<>(WheelSize.class);
 
 	static {
 		for (WheelSize size : WheelSize.values()) {
-			DeferredBlock<BigWaterWheelBlock> block = BLOCKS.register(size.id(), () -> new BigWaterWheelBlock(
+			RegistryObject<BigWaterWheelBlock> block = BLOCKS.register(size.id(), () -> new BigWaterWheelBlock(
 				BlockBehaviour.Properties.of()
 					.mapColor(MapColor.PODZOL)
 					.strength(2.5f)
@@ -40,7 +41,7 @@ public final class MillraceBlocks {
 		}
 	}
 
-	public static final DeferredBlock<BigWheelStructuralBlock> STRUCTURE = BLOCKS.register("water_wheel_structure",
+	public static final RegistryObject<BigWheelStructuralBlock> STRUCTURE = BLOCKS.register("water_wheel_structure",
 		() -> new BigWheelStructuralBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.PODZOL)
 			.strength(2.5f)
@@ -49,14 +50,15 @@ public final class MillraceBlocks {
 			.noLootTable()
 			.pushReaction(PushReaction.BLOCK)));
 
-	public static final DeferredBlock<WaterWheelBearingBlock> WATER_WHEEL_BEARING = BLOCKS.register("water_wheel_bearing",
+	public static final RegistryObject<WaterWheelBearingBlock> WATER_WHEEL_BEARING = BLOCKS.register("water_wheel_bearing",
 		() -> new WaterWheelBearingBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.PODZOL)
 			.strength(2f, 6f)
 			.sound(SoundType.WOOD)
 			.noOcclusion()));
 
-	public static final DeferredItem<BlockItem> WATER_WHEEL_BEARING_ITEM = ITEMS.registerSimpleBlockItem(WATER_WHEEL_BEARING);
+	public static final RegistryObject<BlockItem> WATER_WHEEL_BEARING_ITEM = ITEMS.register("water_wheel_bearing",
+		() -> new BlockItem(WATER_WHEEL_BEARING.get(), new Item.Properties()));
 
 	private MillraceBlocks() {}
 }

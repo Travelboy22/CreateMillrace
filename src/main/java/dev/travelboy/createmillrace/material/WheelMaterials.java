@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
 
 import dev.travelboy.createmillrace.CreateMillrace;
-import dev.travelboy.createmillrace.network.MaterialSyncPayload;
+import dev.travelboy.createmillrace.network.MillraceNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -18,16 +17,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * All wheel materials from datapacks ({@code data/<namespace>/millrace/wheel_materials/*.json}). The server
@@ -48,11 +47,11 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 	}
 
 	public static void onDatapackSync(OnDatapackSyncEvent event) {
-		MaterialSyncPayload payload = new MaterialSyncPayload(rawJson);
+		MillraceNetwork.MaterialSync payload = new MillraceNetwork.MaterialSync(rawJson);
 		if (event.getPlayer() != null)
-			PacketDistributor.sendToPlayer(event.getPlayer(), payload);
+			MillraceNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), payload);
 		else
-			PacketDistributor.sendToAllPlayers(payload);
+			MillraceNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), payload);
 	}
 
 	@Override
@@ -67,10 +66,12 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 	public static void load(Map<ResourceLocation, String> raw) {
 		Map<ResourceLocation, WheelMaterial> parsed = new LinkedHashMap<>();
 		raw.forEach((id, text) -> {
-			JsonElement json = com.google.gson.JsonParser.parseString(text);
-			WheelMaterial.CODEC.parse(JsonOps.INSTANCE, json)
-				.resultOrPartial(err -> CreateMillrace.LOGGER.error("Bad wheel material {}: {}", id, err))
-				.ifPresent(m -> parsed.put(id, m));
+			try {
+				JsonElement json = com.google.gson.JsonParser.parseString(text);
+				parsed.put(id, WheelMaterial.fromJson(json.getAsJsonObject()));
+			} catch (RuntimeException e) {
+				CreateMillrace.LOGGER.error("Bad wheel material {}: {}", id, e.getMessage());
+			}
 		});
 		materials = Map.copyOf(parsed);
 		rawJson = Map.copyOf(raw);
@@ -114,11 +115,11 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 	 * Right-click handling shared by wheels and bearings: applies the held material, takes {@code count *
 	 * costFactor} items (not in creative) and plays Create's material-change particles.
 	 */
-	public static ItemInteractionResult tryApply(Level level, net.minecraft.core.BlockPos pos, Player player,
+	public static InteractionResult tryApply(Level level, net.minecraft.core.BlockPos pos, Player player,
 		InteractionHand hand, ItemStack stack, Target target, boolean forWheel, int costFactor) {
 		Optional<Map.Entry<ResourceLocation, WheelMaterial>> found = find(stack, forWheel);
 		if (found.isEmpty())
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS;
 		ResourceLocation id = found.get().getKey();
 		WheelMaterial material = found.get().getValue();
 		Optional<BlockState> planks = stack.getItem() instanceof BlockItem bi
@@ -126,7 +127,7 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 			: Optional.empty();
 		AppliedMaterial applied = AppliedMaterial.of(id, material, planks);
 		if (applied.sameAs(target.getMaterial()))
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS;
 
 		int cost = Math.max(0, material.count() * Math.max(1, costFactor));
 		boolean creative = player != null && player.getAbilities().instabuild;
@@ -134,16 +135,16 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 			if (player != null && level.isClientSide)
 				player.displayClientMessage(Component.translatable("createmillrace.material.needs", cost,
 					stack.getHoverName()).withStyle(ChatFormatting.RED), true);
-			return ItemInteractionResult.FAIL;
+			return InteractionResult.FAIL;
 		}
 		if (level.isClientSide)
-			return ItemInteractionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 
 		if (!creative)
 			stack.shrink(cost);
 		target.setMaterial(applied);
 		BlockState particleState = planks.orElse(level.getBlockState(pos));
 		level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, net.minecraft.world.level.block.Block.getId(particleState));
-		return ItemInteractionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 }

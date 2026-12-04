@@ -1,31 +1,31 @@
 package dev.travelboy.createmillrace;
 
 import dev.travelboy.createmillrace.wheel.WheelSize;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
  * Server config (synced to clients): base speed and stress of every wheel size, the bearing's formula and
  * global multipliers. Per-material multipliers live in datapacks (data/<namespace>/millrace/wheel_materials).
  */
 public final class MillraceConfig {
-	public static final ModConfigSpec SPEC;
+	public static final ForgeConfigSpec SPEC;
 
-	public static final ModConfigSpec.DoubleValue[] WHEEL_SPEED = new ModConfigSpec.DoubleValue[WheelSize.values().length];
-	public static final ModConfigSpec.IntValue[] WHEEL_STRESS = new ModConfigSpec.IntValue[WheelSize.values().length];
+	public static final ForgeConfigSpec.DoubleValue[] WHEEL_SPEED = new ForgeConfigSpec.DoubleValue[WheelSize.values().length];
+	public static final ForgeConfigSpec.IntValue[] WHEEL_STRESS = new ForgeConfigSpec.IntValue[WheelSize.values().length];
 
-	public static final ModConfigSpec.DoubleValue GLOBAL_SPEED;
-	public static final ModConfigSpec.DoubleValue GLOBAL_STRESS;
+	public static final ForgeConfigSpec.DoubleValue GLOBAL_SPEED;
+	public static final ForgeConfigSpec.DoubleValue GLOBAL_STRESS;
 
-	public static final ModConfigSpec.DoubleValue BEARING_EFFICIENCY;
-	public static final ModConfigSpec.DoubleValue BEARING_LAYER_BONUS;
-	public static final ModConfigSpec.IntValue BEARING_MAX_LAYERS;
-	public static final ModConfigSpec.IntValue BEARING_MAX_RADIUS;
-	public static final ModConfigSpec.BooleanValue BEARING_GLUELESS;
+	public static final ForgeConfigSpec.DoubleValue BEARING_EFFICIENCY;
+	public static final ForgeConfigSpec.DoubleValue BEARING_LAYER_BONUS;
+	public static final ForgeConfigSpec.IntValue BEARING_MAX_LAYERS;
+	public static final ForgeConfigSpec.IntValue BEARING_MAX_RADIUS;
+	public static final ForgeConfigSpec.BooleanValue BEARING_GLUELESS;
 
-	public static final ModConfigSpec.IntValue WATER_CHECK_INTERVAL;
+	public static final ForgeConfigSpec.IntValue WATER_CHECK_INTERVAL;
 
 	static {
-		ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+		ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
 		b.comment("Big water wheels. Speed is in RPM, stress is the total SU the wheel gives at that speed",
 			"(before material multipliers). Create's own wheels: small 8 RPM / 256 SU, large 4 RPM / 512 SU.")
@@ -68,7 +68,7 @@ public final class MillraceConfig {
 
 	private MillraceConfig() {}
 
-	private static double get(ModConfigSpec.DoubleValue v, double fallback) {
+	private static double get(ForgeConfigSpec.DoubleValue v, double fallback) {
 		return SPEC.isLoaded() ? v.get() : fallback;
 	}
 

@@ -1,6 +1,6 @@
 {
   "parent": "create:block/large_water_wheel/textures",
-  "loader": "neoforge:obj",
+  "loader": "forge:obj",
   "flip_v": true,
   "model": "createmillrace:models/block/water_wheel_9x9/wheel.obj",
   "textures": {

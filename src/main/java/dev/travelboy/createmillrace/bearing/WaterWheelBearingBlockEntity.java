@@ -19,12 +19,11 @@ import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -104,9 +103,9 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			updateGeneratedRotation();
 	}
 
-	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
+	public InteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
 		if (level == null)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS;
 		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, false, 1);
 	}
 
@@ -265,22 +264,22 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	}
 
 	@Override
-	public void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+	public void write(CompoundTag tag, boolean clientPacket) {
 		tag.put("Water", water.write());
 		tag.put("Material", material.write());
 		tag.putInt("Ring", ring);
 		tag.putInt("DepthMin", depthMin);
 		tag.putInt("DepthMax", depthMax);
-		super.write(tag, registries, clientPacket);
+		super.write(tag, clientPacket);
 	}
 
 	@Override
-	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+	protected void read(CompoundTag tag, boolean clientPacket) {
 		water = SpinRule.Result.read(tag.getCompound("Water"));
-		material = AppliedMaterial.read(tag.getCompound("Material"), registries.lookupOrThrow(Registries.BLOCK));
+		material = AppliedMaterial.read(tag.getCompound("Material"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup());
 		ring = tag.getInt("Ring");
 		depthMin = tag.getInt("DepthMin");
 		depthMax = tag.getInt("DepthMax");
-		super.read(tag, registries, clientPacket);
+		super.read(tag, clientPacket);
 	}
 }

@@ -1,4 +1,4 @@
-# Create: Millrace (NeoForge 1.21.1)
+# Create: Millrace (Forge 1.20.1)
 
 A [Create](https://github.com/Creators-of-Create/Create) add-on for big water power:
 
@@ -10,8 +10,8 @@ A [Create](https://github.com/Creators-of-Create/Create) add-on for big water po
   than the last. Materials, their stats and their recipes are plain datapack files, so modpacks can change them
   or add new ones.
 
-This branch is the **Minecraft 1.21.1 / NeoForge** version, built against **Create 6.0.10**. The Forge 1.20.1
-version is on the [`1.20.1` branch](../../tree/1.20.1).
+This branch is the **Minecraft 1.20.1 / Forge** version, built against **Create 6.0.8**. The NeoForge 1.21.1
+version is on the [`1.21.1` branch](../../tree/1.21.1).
 
 ## Sizes
 
@@ -63,8 +63,8 @@ Right-click a wheel (any part of it) or a bearing with a material to upgrade it:
 |---|---|---|---|---|
 | Wood | any planks (also changes the look, like Create) | 2 / 3 / 4 | 1 | x1 |
 | Andesite | Andesite Alloy | 8 / 12 / 16 | 4 | x1.5 |
-| Copper | Copper Sheets (`#c:plates/copper`) | 8 / 12 / 16 | 4 | x2 |
-| Brass | Brass Sheets (`#c:plates/brass`) | 8 / 12 / 16 | 4 | x3 |
+| Copper | Copper Sheets (`#forge:plates/copper`) | 8 / 12 / 16 | 4 | x2 |
+| Brass | Brass Sheets (`#forge:plates/brass`) | 8 / 12 / 16 | 4 | x3 |
 | Industrial Iron | Block of Industrial Iron | 2 / 3 / 4 | 1 | x4 |
 
 Big wheels cost the material's `count` times 2, 3 or 4 (7x7, 9x9, 11x11). Wheels take the material's look.
@@ -79,7 +79,7 @@ Everything is data-driven:
 
   ```json
   {
-    "ingredient": { "tag": "c:plates/brass" },
+    "ingredient": { "tag": "forge:plates/brass" },
     "count": 4,
     "tier": 3,
     "stress_multiplier": 3.0,
@@ -98,7 +98,7 @@ Everything is data-driven:
   `textures` are block-atlas sprites for the boards, spokes and hub. `retexture_from_item: true` takes the look
   from the planks you click with instead (Create's own wheel behaviour). Name it in a lang file with
   `material.<namespace>.<name>`.
-- **Recipes:** normal JSON recipes in `data/createmillrace/recipe/` (`water_wheel_7x7`, `water_wheel_9x9`,
+- **Recipes:** normal JSON recipes in `data/createmillrace/recipes/` (`water_wheel_7x7`, `water_wheel_9x9`,
   `water_wheel_11x11`, `water_wheel_bearing`). Replace or remove them like any recipe; KubeJS works too.
 - **Which fluids drive wheels:** the fluid tag `createmillrace:drives_water_wheels` (default `#minecraft:water`).
 - **Config** (`serverconfig/createmillrace-server.toml`): speed and stress of every size, the bearing's

@@ -36,7 +36,8 @@ public class BigWaterWheelBlockItem extends BlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level,
+		List<Component> tooltip, TooltipFlag flag) {
 		tooltip.add(Component.translatable("createmillrace.wheel.tooltip", size().span() - 2, size().span() - 2)
 			.withStyle(ChatFormatting.GRAY));
 		tooltip.add(Component.translatable("createmillrace.wheel.tooltip_rule").withStyle(ChatFormatting.DARK_GRAY));

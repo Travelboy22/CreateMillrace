@@ -9,13 +9,12 @@ import dev.travelboy.createmillrace.MillraceConfig;
 import dev.travelboy.createmillrace.material.AppliedMaterial;
 import dev.travelboy.createmillrace.material.WheelMaterials;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -56,9 +55,9 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		refreshCapacity();
 	}
 
-	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
+	public InteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
 		if (level == null)
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS;
 		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, true, size().upgradeCostFactor());
 	}
 
@@ -133,18 +132,18 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	}
 
 	@Override
-	protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-		super.write(tag, registries, clientPacket);
+	protected void write(CompoundTag tag, boolean clientPacket) {
+		super.write(tag, clientPacket);
 		tag.put("Water", water.write());
 		tag.put("Material", material.write());
 	}
 
 	@Override
-	protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-		super.read(tag, registries, clientPacket);
+	protected void read(CompoundTag tag, boolean clientPacket) {
+		super.read(tag, clientPacket);
 		water = SpinRule.Result.read(tag.getCompound("Water"));
 		AppliedMaterial before = material;
-		material = AppliedMaterial.read(tag.getCompound("Material"), registries.lookupOrThrow(Registries.BLOCK));
+		material = AppliedMaterial.read(tag.getCompound("Material"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup());
 		if (clientPacket && !before.sameAs(material) && level != null)
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 16);
 	}

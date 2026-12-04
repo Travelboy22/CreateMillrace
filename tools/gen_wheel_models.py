@@ -242,7 +242,7 @@ def main():
             f.write(MTL)
         model = {
             "parent": "create:block/large_water_wheel/textures",
-            "loader": "neoforge:obj",
+            "loader": "forge:obj",
             "flip_v": True,
             "model": "createmillrace:models/block/%s/wheel.obj" % name,
         }

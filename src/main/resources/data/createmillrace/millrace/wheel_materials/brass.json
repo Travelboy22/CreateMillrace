@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "c:plates/brass"
+    "tag": "forge:plates/brass"
   },
   "count": 4,
   "tier": 3,

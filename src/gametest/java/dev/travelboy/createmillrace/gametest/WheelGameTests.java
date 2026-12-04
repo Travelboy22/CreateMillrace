@@ -23,15 +23,14 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Dev-only tests (not in the mod jar). Every wheel turns around the Z axis in the middle of a 20x18x9 empty
@@ -295,19 +294,19 @@ public class WheelGameTests {
 	public static void brassUpgradeMultipliesStress(GameTestHelper h) {
 		Rig rig = Rig.of(h, 3, false).bottom().side(1);
 		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
-		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		Player player = h.makeMockPlayer();
 		ItemStack sheets = new ItemStack(com.simibubi.create.AllItems.BRASS_SHEET.get(), 16);
 		player.setItemInHand(InteractionHand.MAIN_HAND, sheets);
 		h.runAfterDelay(2, () -> {
-			ItemInteractionResult result = be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets);
-			assertTrue(h, result == ItemInteractionResult.SUCCESS, "brass not applied: " + result);
+			InteractionResult result = be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets);
+			assertTrue(h, result == InteractionResult.SUCCESS, "brass not applied: " + result);
 			assertTrue(h, sheets.getCount() == 16 - 4 * WheelSize.SEVEN.upgradeCostFactor(), "cost " + sheets.getCount());
 			assertTrue(h, be.getMaterial().id().getPath().equals("brass"), "material " + be.getMaterial().id());
 			float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 3;
 			assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "stress " + be.totalStress() + " != " + expected);
 			// applying the same material again does nothing
 			assertTrue(h, be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets)
-				== ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, "re-applied brass");
+				== InteractionResult.PASS, "re-applied brass");
 			h.succeedWhen(() -> {
 				be.updateWater();
 				assertTrue(h, be.getSpeed() != 0, "not turning");
@@ -321,7 +320,7 @@ public class WheelGameTests {
 	@GameTest(template = T)
 	public static void planksRetextureLikeCreate(GameTestHelper h) {
 		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
-		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		Player player = h.makeMockPlayer();
 		ItemStack birch = new ItemStack(Items.BIRCH_PLANKS, 8);
 		h.runAfterDelay(2, () -> {
 			be.applyMaterial(player, InteractionHand.MAIN_HAND, birch);
