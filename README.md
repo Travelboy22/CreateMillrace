@@ -107,6 +107,13 @@ Everything is data-driven:
   efficiency, depth bonus, maximum size and glue-free building, global speed/stress multipliers and the water check
   interval.
 
+## Ponder scenes
+
+Hold **W** over a big wheel or the bearing (Create's Ponder) to watch how it works: the water rule, which side sets the
+direction, material upgrades, and building and assembling a bearing wheel. The scenes are under the Create: Millrace
+tag in the Ponder index and in Create's Kinetic Sources. `tools/gen_ponder.py` writes the scene structures and their
+lang lines.
+
 ## The Millwright's Handbook
 
 A [Patchouli](https://modrinth.com/mod/patchouli) guide book (Patchouli is a **required dependency**) with categories

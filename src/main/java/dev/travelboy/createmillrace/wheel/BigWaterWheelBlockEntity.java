@@ -55,6 +55,11 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		refreshCapacity();
 	}
 
+	/** Changes only the look, without updating the kinetic network. Used by the Ponder scenes. */
+	public void setMaterialForDisplay(AppliedMaterial material) {
+		this.material = material;
+	}
+
 	public InteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
 		if (level == null)
 			return InteractionResult.PASS;
