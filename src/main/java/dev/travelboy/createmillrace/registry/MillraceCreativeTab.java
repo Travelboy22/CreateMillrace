@@ -19,7 +19,6 @@ public final class MillraceCreativeTab {
 			for (WheelSize size : WheelSize.values())
 				out.accept(MillraceBlocks.WHEEL_ITEMS.get(size).get());
 			out.accept(MillraceBlocks.WATER_WHEEL_BEARING_ITEM.get());
-			out.accept(MillraceBlocks.HANDBOOK.get());
 		})
 		.build());
 

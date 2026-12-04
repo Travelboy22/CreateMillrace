@@ -1,0 +1,20 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.bearing.building",
+  "icon": "createmillrace:water_wheel_bearing",
+  "category": "createmillrace:bearing",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.bearing.building.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.bearing.building.p2"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createmillrace:water_wheel_bearing"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.materials.upgrading",
+  "icon": "create:brass_sheet",
+  "category": "createmillrace:materials",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.materials.upgrading.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.materials.upgrading.p2"
+    }
+  ]
+}

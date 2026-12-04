@@ -30,10 +30,10 @@ description='''Bigger water wheels (7x7, 9x9 and 11x11) and a Water Wheel Bearin
     ordering="AFTER"
     side="BOTH"
 
-# Bundled inside this jar (jar-in-jar); used for The Millwright's Handbook
+# The Millwright's Handbook is a Patchouli book
 [[dependencies.createmillrace]]
-    modId="cyclopscore"
+    modId="patchouli"
     mandatory=true
-    versionRange="[1.22.5,)"
+    versionRange="[1.20.1-85,)"
     ordering="NONE"
     side="BOTH"

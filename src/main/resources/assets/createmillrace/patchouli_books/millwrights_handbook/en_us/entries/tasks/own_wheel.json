@@ -1,0 +1,17 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.tasks.own_wheel",
+  "icon": "createmillrace:water_wheel_bearing",
+  "category": "createmillrace:tasks",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.own_wheel.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.own_wheel.p2"
+    }
+  ],
+  "advancement": "createmillrace:tutorials/first_wheel/wheel_turning"
+}

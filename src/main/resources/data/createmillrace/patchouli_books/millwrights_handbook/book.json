@@ -1,0 +1,14 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.name",
+  "landing_text": "book.createmillrace.millwrights_handbook.landing",
+  "subtitle": "book.createmillrace.millwrights_handbook.subtitle",
+  "use_resource_pack": true,
+  "i18n": true,
+  "dont_generate_book": false,
+  "creative_tab": "createmillrace:main",
+  "model": "createmillrace:millwrights_handbook",
+  "book_texture": "patchouli:textures/gui/book_brown.png",
+  "advancements_tab": "createmillrace:root",
+  "show_progress": true,
+  "version": 1
+}

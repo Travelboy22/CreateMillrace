@@ -1,0 +1,16 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.tasks.first_wheel",
+  "icon": "createmillrace:water_wheel_7x7",
+  "category": "createmillrace:tasks",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.first_wheel.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.first_wheel.p2"
+    }
+  ]
+}

@@ -60,8 +60,5 @@ public final class MillraceBlocks {
 	public static final RegistryObject<BlockItem> WATER_WHEEL_BEARING_ITEM = ITEMS.register("water_wheel_bearing",
 		() -> new BlockItem(WATER_WHEEL_BEARING.get(), new Item.Properties()));
 
-	public static final RegistryObject<dev.travelboy.createmillrace.book.HandbookItem> HANDBOOK = ITEMS.register("millwrights_handbook",
-		() -> new dev.travelboy.createmillrace.book.HandbookItem(new Item.Properties().stacksTo(1)));
-
 	private MillraceBlocks() {}
 }

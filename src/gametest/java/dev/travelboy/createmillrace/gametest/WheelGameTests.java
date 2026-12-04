@@ -433,7 +433,9 @@ public class WheelGameTests {
 				.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, h.getLevel());
 			assertTrue(h, recipe.isPresent(), "no handbook recipe with " + size);
 			ItemStack result = recipe.get().assemble(grid, h.getLevel().registryAccess());
-			assertTrue(h, result.is(MillraceBlocks.HANDBOOK.get()), "result " + result);
+			ItemStack book = vazkii.patchouli.api.PatchouliAPI.get().getBookStack(
+				new net.minecraft.resources.ResourceLocation(dev.travelboy.createmillrace.book.BookRegistry.BOOK_ID));
+			assertTrue(h, !book.isEmpty() && ItemStack.isSameItemSameTags(result, book), "result " + result + ", expected " + book);
 			var remaining = recipe.get().getRemainingItems(grid);
 			assertTrue(h, remaining.get(1).is(wheel.getItem()) && remaining.get(1).getCount() == 1, "wheel not kept: " + remaining);
 			assertTrue(h, remaining.get(0).isEmpty(), "book left over: " + remaining.get(0));

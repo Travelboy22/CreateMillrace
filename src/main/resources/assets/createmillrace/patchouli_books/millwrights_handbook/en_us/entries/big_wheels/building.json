@@ -1,0 +1,28 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.big_wheels.building",
+  "icon": "createmillrace:water_wheel_7x7",
+  "category": "createmillrace:big_wheels",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.building.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.big_wheels.building.p2"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createmillrace:water_wheel_7x7"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createmillrace:water_wheel_9x9"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "createmillrace:water_wheel_11x11"
+    }
+  ]
+}

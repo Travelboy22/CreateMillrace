@@ -10,6 +10,7 @@
     "description": {
       "translate": "advancements.createmillrace.material_upgraded.description"
     },
+    "frame": "goal",
     "show_toast": true,
     "announce_to_chat": false
   },
@@ -20,5 +21,10 @@
         "event": "material_upgraded"
       }
     }
+  },
+  "rewards": {
+    "loot": [
+      "createmillrace:tutorials/stronger_stuff"
+    ]
   }
 }

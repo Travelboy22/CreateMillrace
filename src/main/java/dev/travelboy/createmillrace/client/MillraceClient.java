@@ -17,8 +17,6 @@ public final class MillraceClient {
 		net.createmod.catnip.render.SuperByteBufferCache.getInstance().registerCompartment(BigWaterWheelRenderer.BIG_WHEEL);
 		modBus.addListener(MillraceClient::registerRenderers);
 		modBus.addListener(MillraceClient::clientSetup);
-		modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
-			dev.travelboy.createmillrace.book.BookRegistry.HANDBOOK_MENU.get(), HandbookScreen::new)));
 	}
 
 	private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

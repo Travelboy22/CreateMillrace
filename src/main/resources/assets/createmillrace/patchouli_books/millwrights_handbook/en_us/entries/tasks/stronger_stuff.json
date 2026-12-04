@@ -1,0 +1,17 @@
+{
+  "name": "book.createmillrace.millwrights_handbook.entry.tasks.stronger_stuff",
+  "icon": "create:brass_sheet",
+  "category": "createmillrace:tasks",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.stronger_stuff.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.tasks.stronger_stuff.p2"
+    }
+  ],
+  "advancement": "createmillrace:tutorials/first_wheel/wheel_turning"
+}

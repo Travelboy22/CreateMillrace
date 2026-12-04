@@ -1,6 +1,7 @@
 # Create: Millrace (Forge 1.20.1)
 
-A [Create](https://github.com/Creators-of-Create/Create) add-on for big water power:
+A [Create](https://github.com/Creators-of-Create/Create) add-on for big water power. Requires Create and
+[Patchouli](https://modrinth.com/mod/patchouli).
 
 - **Bigger water wheels:** 7x7, 9x9 and 11x11 wheels, the next steps after Create's water wheel (3x3) and
   Large Water Wheel (5x5).
@@ -107,10 +108,12 @@ Everything is data-driven:
 
 ## The Millwright's Handbook
 
-An in-game guide book with chapters on the wheels, the bearing and the materials, recipe pages, and four tutorials
-whose goals tick off as you play and give a small reward when done. Craft it from a **Book** and **any Millrace water
-wheel or the bearing** (item tag `createmillrace:guide_catalysts`); the wheel stays in the crafting grid, like the milk
-buckets in a cake. The recipe (`data/createmillrace/recipes/millwrights_handbook.json`) and the tag are data files.
+A [Patchouli](https://modrinth.com/mod/patchouli) guide book (Patchouli is a **required dependency**) with categories
+for the wheels, the bearing and the materials, recipe pages, and four tasks. Each task's entry opens once you finish
+the one before it, and its last goal is an advancement that gives a small reward. Craft the book from a **Book** and
+**any Millrace water wheel or the bearing** (item tag `createmillrace:guide_catalysts`); the wheel stays in the crafting
+grid, like the milk buckets in a cake. The recipe (`data/createmillrace/recipes/millwrights_handbook.json`), the tag,
+the advancements and their reward loot tables are data files. `tools/gen_handbook.py` writes the book.
 
 ## Recipes
 
@@ -134,7 +137,3 @@ texture from Create's windmill bearing texture.
 By Travelboy22. MIT licence. Uses Create's textures by reference (the wheels share Create's wheel texture slots),
 and the bearing texture is derived from Create's windmill bearing texture; Create is MIT licensed by the
 Creators of Create.
-
-The Millwright's Handbook uses the infobook from [Cyclops Core](https://github.com/CyclopsMC/CyclopsCore) by
-rubensworks (MIT licence), bundled inside the mod jar so nothing extra needs installing. If another mod brings a newer
-Cyclops Core, only the newer one loads.

@@ -12,7 +12,5 @@
   "catalyst": {
     "tag": "createmillrace:guide_catalysts"
   },
-  "result": {
-    "item": "createmillrace:millwrights_handbook"
-  }
+  "book": "createmillrace:millwrights_handbook"
 }
