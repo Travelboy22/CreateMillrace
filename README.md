@@ -101,7 +101,8 @@ Everything is data-driven:
   `material.<namespace>.<name>`.
 - **Recipes:** normal JSON recipes in `data/createmillrace/recipes/` (`water_wheel_7x7`, `water_wheel_9x9`,
   `water_wheel_11x11`, `water_wheel_bearing`). Replace or remove them like any recipe; KubeJS works too.
-- **Which fluids drive wheels:** the fluid tag `createmillrace:drives_water_wheels` (default `#minecraft:water`).
+- **Which fluids drive wheels:** the fluid tag `createmillrace:drives_water_wheels` (default `#minecraft:water`, plus
+  TerraFirmaCraft's salt, spring and river water through the optional `#tfc:any_infinite_water` when TFC is installed).
 - **Config** (`serverconfig/createmillrace-server.toml`): speed and stress of every size, the bearing's
   efficiency, depth bonus, maximum size and glue-free building, global speed/stress multipliers and the water check
   interval.
