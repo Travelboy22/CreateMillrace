@@ -1,0 +1,24 @@
+{
+  "parent": "createmillrace:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.wheel_turning.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.wheel_turning.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createmillrace:millrace",
+      "conditions": {
+        "event": "wheel_turning"
+      }
+    }
+  }
+}

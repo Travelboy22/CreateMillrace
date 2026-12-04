@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "createmillrace:millwrights_handbook"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.root.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.root.description"
+    },
+    "background": "minecraft:textures/block/spruce_planks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "handbook": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "createmillrace:millwrights_handbook"
+          }
+        ]
+      }
+    }
+  }
+}

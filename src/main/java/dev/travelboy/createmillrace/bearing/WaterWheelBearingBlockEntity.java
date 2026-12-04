@@ -144,6 +144,9 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		running = true;
 		angle = 0;
 		water = evaluate();
+		dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "bearing_assembled");
+		if (water.direction() != 0)
+			dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "bearing_turning");
 		sendData();
 		updateGeneratedRotation();
 	}
@@ -197,6 +200,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		boolean directionChanged = result.direction() != water.direction();
 		boolean changed = !result.equals(water);
 		water = result;
+		if (directionChanged && result.direction() != 0)
+			dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "bearing_turning");
 		if (directionChanged || statsChanged)
 			updateGeneratedRotation();
 		else if (changed)

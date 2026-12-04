@@ -1,0 +1,18 @@
+{
+  "type": "createmillrace:crafting_shapeless_keep_catalyst",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "tag": "createmillrace:guide_catalysts"
+    }
+  ],
+  "catalyst": {
+    "tag": "createmillrace:guide_catalysts"
+  },
+  "result": {
+    "id": "createmillrace:millwrights_handbook"
+  }
+}

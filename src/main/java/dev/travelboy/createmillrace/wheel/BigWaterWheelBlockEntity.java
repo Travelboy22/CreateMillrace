@@ -87,6 +87,11 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		boolean directionChanged = result.direction() != water.direction();
 		boolean changed = !result.equals(water);
 		water = result;
+		if (directionChanged && result.direction() != 0) {
+			dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "wheel_turning");
+			if (size.ring >= WheelSize.NINE.ring)
+				dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "big_wheel_turning");
+		}
 		if (directionChanged || statsChanged)
 			updateGeneratedRotation();
 		else if (changed)

@@ -1,0 +1,24 @@
+{
+  "parent": "createmillrace:root",
+  "display": {
+    "icon": {
+      "id": "create:brass_sheet"
+    },
+    "title": {
+      "translate": "advancements.createmillrace.material_upgraded.title"
+    },
+    "description": {
+      "translate": "advancements.createmillrace.material_upgraded.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "event": {
+      "trigger": "createmillrace:millrace",
+      "conditions": {
+        "event": "material_upgraded"
+      }
+    }
+  }
+}

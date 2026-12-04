@@ -142,6 +142,8 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 		if (!creative)
 			stack.shrink(cost);
 		target.setMaterial(applied);
+		if (!id.equals(AppliedMaterial.WOOD))
+			dev.travelboy.createmillrace.book.MillraceTrigger.fire(player, "material_upgraded");
 		BlockState particleState = planks.orElse(level.getBlockState(pos));
 		level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, net.minecraft.world.level.block.Block.getId(particleState));
 		return ItemInteractionResult.SUCCESS;

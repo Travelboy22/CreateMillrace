@@ -30,6 +30,7 @@ public class CreateMillrace {
 		MillraceBlocks.ITEMS.register(modBus);
 		MillraceBlockEntities.TYPES.register(modBus);
 		MillraceCreativeTab.TABS.register(modBus);
+		dev.travelboy.createmillrace.book.BookRegistry.register(modBus);
 
 		container.registerConfig(ModConfig.Type.SERVER, MillraceConfig.SPEC);
 
