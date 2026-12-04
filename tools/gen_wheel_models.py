@@ -15,7 +15,7 @@ OUT = os.path.join("src", "main", "resources", "assets", "createmillrace", "mode
 
 SIZES = {  # ring: (spokes, paddles)
     3: (8, 16),
-    4: (12, 24),
+    4: (10, 24),
     5: (12, 28),
 }
 
@@ -177,12 +177,12 @@ def build(r):
     for i in range(spokes):
         a = 2 * math.pi * i / spokes
         for (y0, y1) in (front, back):
-            oriented_box(obj, a, 0.5, rim_in + 0.05, -0.125, 0.125, y0, y1, ("waterwheel_log", "waterwheel_stripped_log"))
+            oriented_box(obj, a, 0.5, rim_in + 0.05, -0.1875, 0.1875, y0, y1, ("waterwheel_log", "waterwheel_stripped_log"))
         # brace between the two rims at the spoke's end
-        oriented_box(obj, a, rim_in - 0.2, rim_in + 0.05, -0.125, 0.125, front[1], back[0], ("waterwheel_log", "waterwheel_stripped_log"))
+        oriented_box(obj, a, rim_in - 0.25, rim_in + 0.05, -0.1875, 0.1875, front[1], back[0], ("waterwheel_log", "waterwheel_stripped_log"))
         # metal bracket where the spoke meets the rim
         for (y0, y1) in ((front[0] - 0.03125, front[0]), (back[1], back[1] + 0.03125)):
-            oriented_box(obj, a, rim_in - 0.25, rim_in + 0.125, -0.1875, 0.1875, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(9, 1))
+            oriented_box(obj, a, rim_in - 0.3125, rim_in + 0.125, -0.25, 0.25, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(9, 1))
 
     # Rims (planks)
     segments = paddles * 2
@@ -219,7 +219,7 @@ map_Kd #log_top
 
 
 def display(r):
-    s = round(0.25 * 2.44 / (r + 0.44), 4)
+    s = round(0.85 * 0.25 * 2.44 / (r + 0.44), 4)
     return {
         "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [s, s, s]},
         "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [s, s, s]},

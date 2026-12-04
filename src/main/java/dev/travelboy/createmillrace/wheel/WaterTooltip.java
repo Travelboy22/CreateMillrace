@@ -13,7 +13,8 @@ public final class WaterTooltip {
 	private WaterTooltip() {}
 
 	public static void add(List<Component> tooltip, AppliedMaterial material, SpinRule.Result water, String size,
-		boolean bearing) {
+		boolean bearing, net.minecraft.core.Direction.Axis axis) {
+		net.minecraft.core.Direction plus = SpinRule.across(axis == null ? net.minecraft.core.Direction.Axis.Z : axis);
 		new LangBuilder("createmillrace").translate("goggles.wheel", size).forGoggles(tooltip);
 		new LangBuilder("createmillrace").translate("goggles.material")
 			.space()
@@ -24,8 +25,8 @@ public final class WaterTooltip {
 			return;
 
 		line(tooltip, "goggles.bottom", water.bottom(), water.cells(), water.bottomOk());
-		line(tooltip, "goggles.side_a", water.negativeSide(), water.cells(), water.negativeOk());
-		line(tooltip, "goggles.side_b", water.positiveSide(), water.cells(), water.positiveOk());
+		side(tooltip, plus.getOpposite(), water.negativeSide(), water.cells(), water.negativeOk());
+		side(tooltip, plus, water.positiveSide(), water.cells(), water.positiveOk());
 
 		String hint;
 		if (water.direction() != 0)
@@ -38,6 +39,14 @@ public final class WaterTooltip {
 			hint = "goggles.need_side";
 		new LangBuilder("createmillrace").translate(hint, water.needed())
 			.style(water.direction() != 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED)
+			.forGoggles(tooltip, 1);
+	}
+
+	private static void side(List<Component> tooltip, net.minecraft.core.Direction dir, int count, int cells, boolean ok) {
+		new LangBuilder("createmillrace").translate("goggles.side", Component.translatable("createmillrace.direction." + dir.getName()))
+			.space()
+			.add(Component.literal(count + "/" + cells).withStyle(ok ? ChatFormatting.AQUA : ChatFormatting.DARK_GRAY))
+			.style(ChatFormatting.GRAY)
 			.forGoggles(tooltip, 1);
 	}
 

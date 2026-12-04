@@ -14,6 +14,7 @@ public final class MillraceClient {
 
 	public static void init(IEventBus modBus) {
 		MillracePartials.init();
+		net.createmod.catnip.render.SuperByteBufferCache.getInstance().registerCompartment(BigWaterWheelRenderer.BIG_WHEEL);
 		modBus.addListener(MillraceClient::registerRenderers);
 		modBus.addListener(MillraceClient::clientSetup);
 	}

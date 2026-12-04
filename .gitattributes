@@ -4,9 +4,14 @@
 *.toml text eol=lf
 *.gradle text eol=lf
 *.md text eol=lf
+*.py text eol=lf
+*.obj text eol=lf
+*.mtl text eol=lf
+*.mcmeta text eol=lf
+*.properties text eol=lf
+*.yml text eol=lf
 gradlew text eol=lf
 *.bat text eol=crlf
 *.png binary
 *.jar binary
 *.nbt binary
-*.litematic binary
