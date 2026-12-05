@@ -537,6 +537,17 @@ def main():
     out.append('tellraw @a {"text":"Millrace showcase built.","color":"aqua"}')
     with open(os.path.join(fn, "build.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(out) + "\n")
+    # reset_water: clears every water block over the whole showcase (in slices under the fill limit), then puts back
+    # exactly the build's channels and waterfalls and the water that runs through the turning wheels
+    reset = []
+    for x0 in range(-12, 168, 12):
+        for z0 in range(-12, 196, 12):
+            reset.append("fill %d %d %d %d %d %d air replace minecraft:water"
+                         % (x0, GROUND, z0, x0 + 11, GROUND + 40, z0 + 11))
+    reset += [l for l in out if l.endswith("minecraft:water")] + WATER_THROUGH
+    reset.append('tellraw @a {"text":"Showcase water reset.","color":"aqua"}')
+    with open(os.path.join(fn, "reset_water.mcfunction"), "w", newline="\n") as f:
+        f.write("\n".join(reset) + "\n")
     through = WATER_THROUGH + ['tellraw @a {"text":"Water now runs through the edges of the turning wheels.","color":"aqua"}']
     with open(os.path.join(fn, "water_through.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(through) + "\n")

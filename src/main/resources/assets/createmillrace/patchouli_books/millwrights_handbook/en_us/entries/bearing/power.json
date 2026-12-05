@@ -1,8 +1,8 @@
 {
   "name": "book.createmillrace.millwrights_handbook.entry.bearing.power",
-  "icon": "create:shaft",
+  "icon": "minecraft:water_bucket",
   "category": "createmillrace:bearing",
-  "sortnum": 1,
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",
@@ -11,6 +11,10 @@
     {
       "type": "patchouli:text",
       "text": "book.createmillrace.millwrights_handbook.entry.bearing.power.p2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.bearing.power.p3"
     }
   ]
 }
