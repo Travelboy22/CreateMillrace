@@ -18,6 +18,10 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+/**
+ * Blocks and their items: the 7x7, 9x9 and 11x11 water wheels (the centre block), the invisible structure block that
+ * fills the rest of a big wheel's square, and the Water Wheel Bearing. The structure block has no item or drops.
+ */
 
 public final class MillraceBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateMillrace.MOD_ID);

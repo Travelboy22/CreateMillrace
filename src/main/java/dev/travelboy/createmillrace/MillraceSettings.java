@@ -12,14 +12,18 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 /**
- * Datapack overrides for the server config, so modpacks (and KubeJS, through its data events) can set every number
- * without touching the TOML. Files in {@code data/<namespace>/millrace/settings/*.json} are merged in id order; a key
- * that is present wins over the config file, a key that is left out keeps the config value.
+ * Datapack overrides for the server config, so modpacks (and KubeJS, through its data events or the Millrace binding)
+ * can set every number without touching the TOML. Files in {@code data/<namespace>/millrace/settings/*.json} are merged
+ * in id order; a key that is present wins over the config file, a key that is left out keeps the config value. Values
+ * set by scripts (MillraceAPI.setting) sit on top of both and are cleared when server scripts reload.
  * <pre>
  * {
- *   "wheels": { "7x7": { "speed": 2.6667, "stress": 1152 }, "9x9": { ... }, "11x11": { ... } },
+ *   "wheels": { "7x7": { "speed": 2.6667, "stress": 1152, "upgrade_cost": 2 }, "9x9": { ... }, "11x11": { ... } },
+ *   "spin": { "water_fraction": 0.5, "both_sides_cancel": true, "side_needs_moving_water": true },
  *   "bearing": { "efficiency": 0.75, "layer_bonus": 0.5, "max_layers": 3, "max_radius": 15, "max_depth": 32,
- *                "base_stress": 512, "speed_factor": 8, "glueless_front_layer": true },
+ *                "base_stress": 512, "speed_factor": 8, "upgrade_cost": 1, "glueless_front_layer": true,
+ *                "min_rim_fill": 0.7, "min_spokes": 3, "spoke_per_reach": 4, "shape_rules_from_reach": 2,
+ *                "water_inset_max": 3, "water_inset_per_reach": 6 },
  *   "speed_multiplier": 1.0, "stress_multiplier": 1.0, "water_check_interval": 20
  * }
  * </pre>

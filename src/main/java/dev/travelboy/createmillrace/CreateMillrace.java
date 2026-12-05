@@ -20,6 +20,11 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 
+/**
+ * Mod entry point: registers the blocks, items, block entities, creative tab, the guide book's recipe serializer and the
+ * server and client configs, and hooks the data reload listeners (wheel materials, settings) and the material sync to
+ * clients. Client-only setup is in {@link MillraceClient}.
+ */
 @Mod(CreateMillrace.MOD_ID)
 public class CreateMillrace {
 	public static final String MOD_ID = "createmillrace";
