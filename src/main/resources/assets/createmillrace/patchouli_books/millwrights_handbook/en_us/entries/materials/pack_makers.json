@@ -11,6 +11,10 @@
     {
       "type": "patchouli:text",
       "text": "book.createmillrace.millwrights_handbook.entry.materials.pack_makers.p2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.createmillrace.millwrights_handbook.entry.materials.pack_makers.p3"
     }
   ]
 }
