@@ -93,12 +93,6 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			assembleNextTick = true;
 	}
 
-	/** For tests and commands: assemble on the next tick. */
-	public void requestAssembly() {
-		if (!running)
-			assembleNextTick = true;
-	}
-
 	@Override
 	public AppliedMaterial getMaterial() {
 		return material;
