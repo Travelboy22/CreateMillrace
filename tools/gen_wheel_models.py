@@ -78,40 +78,101 @@ def pt(radius, angle, y, tangent=0.0):
     return (0.5 + radius * c - tangent * s, y, 0.5 + radius * s + tangent * c)
 
 
-def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, uv_off=(0, 0), max_len=1.0):
-    """Box in the frame (radial, tangential, y) rotated by `angle`. Long boxes are split along the radius
-    so no face is stretched over more than `max_len` blocks. mats = (side_mat, end_mat)."""
+# Regions of Create's waterwheel_metal.png (a small sprite sheet, transparent elsewhere), in pixels (u0, v0, u1, v1)
+CAP_METAL = {"face": (10, 0, 16, 6), "edge": (10, 6, 16, 8)}      # the riveted hub plate and its rim
+BRACKET_METAL = {"face": (0, 5, 3, 9), "edge": (0, 2, 3, 3)}      # the strap Create's large wheel uses
+
+GRAIN_V = {"waterwheel_log", "axis"}  # textures whose grain runs along v; planks' boards run along u
+
+
+def norm(a):
+    ln = math.sqrt(dot(a, a)) or 1
+    return tuple(x / ln for x in a)
+
+
+def length(a):
+    return math.sqrt(dot(a, a))
+
+
+def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centred=False):
+    """Emits a quad with UVs taken from its real edge lengths (1 block = 16 px), so nothing stretches.
+    The texture's grain is turned to run along `grain` (a direction) where the quad has an edge that way.
+    rect pins the UVs to a fixed texture region instead (metal sprite parts)."""
+    corners = orient(corners, centre)
+    if grain is not None:
+        g = norm(grain)
+        par0 = abs(dot(norm(sub(corners[1], corners[0])), g)) > 0.9
+        par1 = abs(dot(norm(sub(corners[2], corners[1])), g)) > 0.9
+        # edge 0 maps to v, edge 1 to u
+        if (mat in GRAIN_V and par1 and not par0) or (mat not in GRAIN_V and par0 and not par1):
+            corners = corners[1:] + corners[:1]
+    if rect is not None:
+        ua, va, ub, vb = rect
+        uvs = [(ua, vb), (ua, va), (ub, va), (ub, vb)]
+    else:
+        # project the corners onto the quad's own plane: u along edge 1, v along edge 0 (exact for trapezoids too)
+        eu = norm(sub(corners[2], corners[1]))
+        ev = norm(sub(corners[0], corners[1]))
+        ev = norm(sub(ev, tuple(x * dot(ev, eu) for x in eu)))
+        flat = [(dot(sub(p, corners[1]), eu) * 16, dot(sub(p, corners[1]), ev) * 16) for p in corners]
+        umin, vmin = min(f[0] for f in flat), min(f[1] for f in flat)
+        flat = [(u - umin, w - vmin) for u, w in flat]
+        su, sv = max(f[0] for f in flat), max(f[1] for f in flat)
+        k = 16.0 / max(su, sv, 16.0)  # only shrinks a face larger than a tile (none after splitting)
+        su, sv = su * k, sv * k
+        if centred:
+            u0, v0 = 8 - su / 2, 8 - sv / 2
+        else:
+            u0 = off[0] % (int(16 - su) + 1) if su < 16 else 0
+            v0 = off[1] % (int(16 - sv) + 1) if sv < 16 else 0
+        uvs = [(u0 + u * k, v0 + w * k) for u, w in flat]
+    obj.quad(mat, corners, uvs)
+
+
+def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0, 0), metal=None):
+    """Box in the frame (radial, tangential, y) rotated by `angle`. mats = (side_mat, end_mat); the end faces are
+    the two radial ends. Boxes longer than a block on any axis are split so every face fits one texture tile
+    (only the outer faces are emitted). metal: CAP_METAL / BRACKET_METAL, pins the UVs to sprite regions."""
     side, end = mats
-    steps = max(1, math.ceil((r1 - r0) / max_len - 1e-6))
-    for i in range(steps):
-        a0 = r0 + (r1 - r0) * i / steps
-        a1 = r0 + (r1 - r0) * (i + 1) / steps
-        _box(obj, angle, a0, a1, t0, t1, y0, y1, side, end, uv_off, first=(i == 0), last=(i == steps - 1))
+    c, s_ = math.cos(angle), math.sin(angle)
+    dirs = {"r": (c, 0, s_), "t": (-s_, 0, c), "y": (0, 1, 0)}
+    g = dirs[grain]
 
+    def split(a, b):
+        if metal is not None:
+            return [(a, b)]
+        n = max(1, math.ceil((b - a) - 1e-6))
+        return [(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) for i in range(n)]
 
-def _box(obj, angle, r0, r1, t0, t1, y0, y1, side, end, uv_off, first=True, last=True):
-    P = lambda r, t, y: pt(r, angle, y, t)
-    centre = P((r0 + r1) / 2, (t0 + t1) / 2, (y0 + y1) / 2)
-    L, W, H = (r1 - r0) * 16, (t1 - t0) * 16, (y1 - y0) * 16
-    ou, ov = uv_off
-    faces = [
-        # (corners, (u-span, v-span), material)
-        ([P(r0, t0, y0), P(r1, t0, y0), P(r1, t1, y0), P(r0, t1, y0)], (L, W), side),  # bottom (y0)
-        ([P(r0, t0, y1), P(r0, t1, y1), P(r1, t1, y1), P(r1, t0, y1)], (L, W), side),  # top (y1)
-        ([P(r0, t0, y0), P(r0, t0, y1), P(r1, t0, y1), P(r1, t0, y0)], (H, L), side),  # side t0
-        ([P(r0, t1, y0), P(r1, t1, y0), P(r1, t1, y1), P(r0, t1, y1)], (L, H), side),  # side t1
-    ]
-    if first:
-        faces.append(([P(r0, t0, y0), P(r0, t1, y0), P(r0, t1, y1), P(r0, t0, y1)], (W, H), end))
-    if last:
-        faces.append(([P(r1, t0, y0), P(r1, t0, y1), P(r1, t1, y1), P(r1, t1, y0)], (H, W), end))
-    for corners, (su, sv), mat in faces:
-        corners = orient(corners, centre)
-        su, sv = min(su, 16), min(sv, 16)
-        u0 = ou % (int(16 - su) + 1) if su < 16 else 0
-        v0 = ov % (int(16 - sv) + 1) if sv < 16 else 0
-        uvs = [(u0, v0 + sv), (u0, v0), (u0 + su, v0), (u0 + su, v0 + sv)]
-        obj.quad(mat, corners, uvs)
+    rs, ts, ys = split(r0, r1), split(t0, t1), split(y0, y1)
+    for i, (a0, a1) in enumerate(rs):
+        for j, (b0, b1) in enumerate(ts):
+            for k, (h0, h1) in enumerate(ys):
+                P = lambda r, t, y: pt(r, angle, y, t)
+                centre = P((a0 + a1) / 2, (b0 + b1) / 2, (h0 + h1) / 2)
+                off = (uv_off[0] + 5 * i + 3 * j, uv_off[1] + 7 * i + 5 * k)
+                faces = []
+                if k == 0:
+                    faces.append(([P(a0, b0, h0), P(a1, b0, h0), P(a1, b1, h0), P(a0, b1, h0)], side, "face"))
+                if k == len(ys) - 1:
+                    faces.append(([P(a0, b0, h1), P(a0, b1, h1), P(a1, b1, h1), P(a1, b0, h1)], side, "face"))
+                if j == 0:
+                    faces.append(([P(a0, b0, h0), P(a0, b0, h1), P(a1, b0, h1), P(a1, b0, h0)], side, "edge"))
+                if j == len(ts) - 1:
+                    faces.append(([P(a0, b1, h0), P(a1, b1, h0), P(a1, b1, h1), P(a0, b1, h1)], side, "edge"))
+                if i == 0:
+                    faces.append(([P(a0, b0, h0), P(a0, b1, h0), P(a0, b1, h1), P(a0, b0, h1)], end, "end"))
+                if i == len(rs) - 1:
+                    faces.append(([P(a1, b0, h0), P(a1, b0, h1), P(a1, b1, h1), P(a1, b1, h0)], end, "end"))
+                for corners, mat, kind in faces:
+                    if metal is not None:
+                        rect = metal["face"] if kind == "face" else metal["edge"]
+                        fit_quad(obj, mat, corners, centre, rect=rect)
+                    elif kind == "end" and mat == "waterwheel_stripped_log":
+                        # log ends show the middle of the rings
+                        fit_quad(obj, mat, corners, centre, centred=True)
+                    else:
+                        fit_quad(obj, mat, corners, centre, grain=g, off=off)
 
 
 def orient(corners, centre):
@@ -124,46 +185,41 @@ def orient(corners, centre):
 
 
 def prism(obj, n, radius, y0, y1, side_mat, end_mat):
-    """A solid n-sided prism around the axis: n side quads plus two end caps (split into quads from the centre)."""
+    """A solid n-sided prism around the axis: n bark side quads (grain along the axle) plus two end caps of log
+    rings, split into quads from the centre and shown at 1:1 (shrunk to fit if the hub is wider than a tile)."""
     centre = (0.5, (y0 + y1) / 2, 0.5)
     phase = math.pi / n
     corners = [pt(radius, phase + 2 * math.pi * k / n, 0) for k in range(n)]
-    side = 2 * radius * math.sin(math.pi / n) * 16
-    h = (y1 - y0) * 16
     for k in range(n):
         a, b = corners[k], corners[(k + 1) % n]
         quad = [(a[0], y0, a[2]), (b[0], y0, b[2]), (b[0], y1, b[2]), (a[0], y1, a[2])]
-        u0 = (k * 3) % max(1, int(16 - side) + 1)
-        obj.quad(side_mat, orient(quad, centre), [(u0, h), (u0 + side, h), (u0 + side, 0), (u0, 0)])
-    uv = lambda p: (8 + (p[0] - 0.5) / (2 * radius) * 14, 8 + (p[2] - 0.5) / (2 * radius) * 14)
+        fit_quad(obj, side_mat, quad, centre, grain=(0, 1, 0), off=(k * 3, 0))
+    scale = min(16.0, 2 * radius * 16) / (2 * radius)
+    uv = lambda p: (8 + (p[0] - 0.5) * scale, 8 + (p[2] - 0.5) * scale)
     for y in (y0, y1):
         for k in range(0, n, 2):
             q = [(0.5, y, 0.5)] + [(corners[(k + j) % n][0], y, corners[(k + j) % n][2]) for j in range(3)]
-            obj.quad(end_mat, orient(q, centre), [uv(p) for p in q])
+            q = orient(q, centre)
+            obj.quad(end_mat, q, [uv(p) for p in q])
 
 
 def ring(obj, r_in, r_out, y0, y1, segments, mat, phase=0.0):
-    """A flat ring of plank segments (one quad set per segment)."""
+    """A flat ring of plank segments; the boards run around the ring."""
     for i in range(segments):
         a0 = phase + 2 * math.pi * i / segments
         a1 = phase + 2 * math.pi * (i + 1) / segments
         P = lambda r, a, y: pt(r, a, y)
         mid_a = (a0 + a1) / 2
         centre = P((r_in + r_out) / 2, mid_a, (y0 + y1) / 2)
-        chord = min(16, 2 * r_out * math.sin((a1 - a0) / 2) * 16)
-        wr = min(16, (r_out - r_in) * 16)
-        h = min(16, (y1 - y0) * 16)
-        off = (i * 5) % max(1, int(16 - wr) + 1)
-        quads = [
-            ([P(r_in, a0, y0), P(r_out, a0, y0), P(r_out, a1, y0), P(r_in, a1, y0)], (wr, chord), off),
-            ([P(r_in, a0, y1), P(r_in, a1, y1), P(r_out, a1, y1), P(r_out, a0, y1)], (wr, chord), off),
-            ([P(r_out, a0, y0), P(r_out, a0, y1), P(r_out, a1, y1), P(r_out, a1, y0)], (h, chord), 0),
-            ([P(r_in, a0, y0), P(r_in, a1, y0), P(r_in, a1, y1), P(r_in, a0, y1)], (chord, h), 0),
-        ]
-        for corners, (su, sv), o in quads:
-            corners = orient(corners, centre)
-            uvs = [(o, sv), (o, 0), (o + su, 0), (o + su, sv)]
-            obj.quad(mat, corners, uvs)
+        tangent = (-math.sin(mid_a), 0, math.cos(mid_a))
+        off = ((i * 5) % 11, (i * 3) % 7)
+        for corners in (
+            [P(r_in, a0, y0), P(r_out, a0, y0), P(r_out, a1, y0), P(r_in, a1, y0)],
+            [P(r_in, a0, y1), P(r_in, a1, y1), P(r_out, a1, y1), P(r_out, a0, y1)],
+            [P(r_out, a0, y0), P(r_out, a0, y1), P(r_out, a1, y1), P(r_out, a1, y0)],
+            [P(r_in, a0, y0), P(r_in, a1, y0), P(r_in, a1, y1), P(r_in, a0, y1)],
+        ):
+            fit_quad(obj, mat, corners, centre, grain=tangent, off=off)
 
 
 def build(r):
@@ -193,9 +249,9 @@ def build(r):
     cap = hub_r * 0.67
 
     # Hub: one solid octagonal log prism (no overlapping faces), with metal caps standing proud of the spokes
-    prism(obj, 8, hub_r, 0.125, 0.875, "waterwheel_stripped_log", "waterwheel_stripped_log")
+    prism(obj, 8, hub_r, 0.125, 0.875, "waterwheel_log", "waterwheel_stripped_log")
     for (y0, y1) in ((0.03125, 0.125), (0.875, 0.96875)):
-        oriented_box(obj, math.pi / 4, -cap, cap, -cap, cap, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(0, 0))
+        oriented_box(obj, math.pi / 4, -cap, cap, -cap, cap, y0, y1, ("waterwheel_metal", "waterwheel_metal"), metal=CAP_METAL)
 
     # Spokes: front and back, logs. They stop just short of the rim's inner chords so no faces overlap.
     segments = paddles * 2
@@ -205,10 +261,10 @@ def build(r):
         for (y0, y1) in (front, back):
             oriented_box(obj, a, spoke_start, spoke_end, -half_w, half_w, y0, y1, ("waterwheel_log", "waterwheel_stripped_log"))
         # brace between the two rims at the spoke's end
-        oriented_box(obj, a, spoke_end - 0.25, spoke_end, -0.1875, 0.1875, front[1], back[0], ("waterwheel_log", "waterwheel_stripped_log"))
+        oriented_box(obj, a, spoke_end - 0.25, spoke_end, -0.1875, 0.1875, front[1], back[0], ("waterwheel_log", "waterwheel_log"), grain="y")
         # metal bracket where the spoke meets the rim
         for (y0, y1) in ((front[0] - 0.03125, front[0]), (back[1], back[1] + 0.03125)):
-            oriented_box(obj, a, rim_in - 0.3125, rim_in + 0.125, -0.25, 0.25, y0, y1, ("waterwheel_metal", "waterwheel_metal"), uv_off=(9, 1))
+            oriented_box(obj, a, rim_in - 0.3125, rim_in + 0.125, -0.25, 0.25, y0, y1, ("waterwheel_metal", "waterwheel_metal"), metal=BRACKET_METAL)
 
     # Rims (planks)
     for (y0, y1) in (front, back):
