@@ -37,3 +37,11 @@ description='''Bigger water wheels (7x7, 9x9 and 11x11) and a Water Wheel Bearin
     versionRange="[1.20.1-85,)"
     ordering="NONE"
     side="BOTH"
+
+# KubeJS integration (optional)
+[[dependencies.createmillrace]]
+    modId="kubejs"
+    mandatory=false
+    versionRange="[2001,)"
+    ordering="NONE"
+    side="BOTH"
