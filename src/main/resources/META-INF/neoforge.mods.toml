@@ -40,3 +40,10 @@ type="required"
 versionRange="[1.21.1-93,)"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.createmillrace]]
+modId="kubejs"
+type="optional"
+versionRange="[2101,)"
+ordering="NONE"
+side="BOTH"
