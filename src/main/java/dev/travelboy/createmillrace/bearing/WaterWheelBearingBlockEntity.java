@@ -158,26 +158,35 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 
 	private void measure(BearingContraption contraption, Direction facing) {
 		Direction.Axis axis = facing.getAxis();
-		int maxPlane = 0, dMin = Integer.MAX_VALUE, dMax = Integer.MIN_VALUE;
-		for (BlockPos p : contraption.getBlocks().keySet()) {
-			int d = axis.choose(p.getX(), p.getY(), p.getZ());
-			int a = axis == Direction.Axis.X ? p.getZ() : p.getX();
-			maxPlane = Math.max(maxPlane, Math.max(Math.abs(a), Math.abs(p.getY())));
-			dMin = Math.min(dMin, d);
-			dMax = Math.max(dMax, d);
-		}
-		ring = maxPlane + 1;
-		depthMin = dMin == Integer.MAX_VALUE ? 0 : dMin;
-		depthMax = dMax == Integer.MIN_VALUE ? 0 : dMax;
-
+		int dMin = Integer.MAX_VALUE, dMax = Integer.MIN_VALUE;
 		java.util.Map<Integer, java.util.Set<Long>> layers = new java.util.HashMap<>();
 		for (BlockPos p : contraption.getBlocks().keySet()) {
 			int d = axis.choose(p.getX(), p.getY(), p.getZ());
 			int a = axis == Direction.Axis.X ? p.getZ() : p.getX();
+			dMin = Math.min(dMin, d);
+			dMax = Math.max(dMax, d);
 			layers.computeIfAbsent(d, k -> new java.util.HashSet<>()).add(WheelShape.key(a, p.getY()));
 		}
-		rimFill = WheelShape.rimFill(layers.values(), maxPlane);
-		spokes = WheelShape.spokes(layers.values(), maxPlane);
+		// sizes are circles: the farthest block from the axle as the crow flies (a square's corners count)
+		int reach = WheelShape.reach(layers.values());
+		ring = reach + 1;
+		depthMin = dMin == Integer.MAX_VALUE ? 0 : dMin;
+		depthMax = dMax == Integer.MIN_VALUE ? 0 : dMax;
+		rimFill = WheelShape.rimFill(layers.values(), reach);
+		spokes = WheelShape.spokes(layers.values(), reach);
+	}
+
+	public int depthMin() {
+		return depthMin;
+	}
+
+	public int depthMax() {
+		return depthMax;
+	}
+
+	/** Cells inside the water ring that may also hold the wheel's water. */
+	public int waterInset() {
+		return WheelShape.waterInset(ring - 1, MillraceConfig.bearingWaterInsetMax(), MillraceConfig.bearingWaterInsetPerReach());
 	}
 
 	public float rimFill() {
@@ -205,7 +214,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			return SpinRule.Result.NONE;
 		Direction facing = getBlockState().getValue(BearingBlock.FACING);
 		BlockPos anchor = worldPosition.relative(facing);
-		return SpinRule.evaluate(level, anchor, facing.getAxis(), ring, ring - 1, depthMin, depthMax);
+		return SpinRule.evaluate(level, anchor, facing.getAxis(), ring, ring - 1, depthMin, depthMax, waterInset());
 	}
 
 	@Override

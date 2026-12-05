@@ -53,8 +53,10 @@ top corner.
    are never picked up.
 3. Right-click the bearing with an empty hand to assemble; again to take it apart.
 
-The bearing measures the wheel: if its blocks reach N blocks from the axis, it needs water by the same rule in the
-ring N+1 blocks out, and every layer of the wheel's depth counts on its own: a 5x5 wheel 9 layers deep has 45 cells
+The bearing measures the wheel as a circle: N is its farthest block from the axle as the crow flies (rounded), so a
+square's corners count and a square wheel measures as the bigger circle around it. It needs water by the same rule in
+the ring N+1 blocks out, or up to 1 block further in (2 from a 13x13 wheel, 3 from a 25x25 one), so the water can run
+right through the wheel's outer blocks, and every layer of the wheel's depth counts on its own: a 5x5 wheel 9 layers deep has 45 cells
 under it and 45 down each side, and needs at least half of each wet. One waterfall can't turn a long drum; run a
 trough of water along the top of the side so the waterfall covers the whole depth. It turns at 8/(N+1) RPM and gives 75% of a fixed big
 wheel of that size, +50% for each extra layer of depth (up to 3 layers). All of this is configurable.
@@ -66,10 +68,11 @@ water ring 16 blocks out) and be up to **32 layers** deep. The smallest is a sin
 Shape rules (also configurable), so a few sticks poking into the water don't count as a wheel. They apply to wheels
 that reach 2 or more blocks from the axis:
 - **Outer edge**: at least **70%** of the way round, the wheel must reach out to its edge (within half a block of its
-  full reach), averaged over its layers. A round rim, a square rim, a ring of paddles or a disc all pass; a star of
-  spokes doesn't, and neither does a drum whose middle layers are hollow.
-- **Spokes**: the rim must be joined to the hub by at least **3 spokes, plus one for every 4 blocks of reach**
-  (counted halfway out; a solid disc always passes). A rim on a single spoke doesn't turn.
+  full reach), averaged over its layers. A round rim, a ring of paddles or a disc pass. A star of spokes doesn't, nor
+  does a square (only its corners reach its measured edge), nor a drum whose middle layers are hollow.
+- **Spokes**: the rim must be joined to the hub by at least **3 spokes, plus one for every 4 blocks of reach**. A
+  spoke is a line of blocks touching through faces that runs from near the hub out to the rim; a solid disc always
+  passes. A rim on a single spoke doesn't turn.
 
 A wheel that breaks a rule still assembles, but it doesn't turn; Engineer's Goggles on the bearing show how much of
 the edge is filled and how many spokes it has.
@@ -127,7 +130,7 @@ Everything is data-driven:
 - **Which fluids drive wheels:** the fluid tag `createmillrace:drives_water_wheels` (default `#minecraft:water`, plus
   TerraFirmaCraft's salt, spring and river water through the optional `#tfc:any_infinite_water` when TFC is installed).
 - **Config** (`serverconfig/createmillrace-server.toml`): speed and stress of every size, the bearing's
-  efficiency, base stress, speed factor, depth bonus, maximum radius and depth, the shape rules (outer edge fill and spokes), glue-free building, global
+  efficiency, base stress, speed factor, depth bonus, maximum radius and depth, the shape rules (outer edge fill and spokes), how far water may run into a bearing wheel, glue-free building, global
   speed/stress multipliers and the water check interval.
 - **Settings from a datapack:** every config value can also be set from data, so a modpack or KubeJS script can
   change it without the TOML. Files in `data/<namespace>/millrace/settings/*.json` are merged; keys you leave out
@@ -145,7 +148,8 @@ Everything is data-driven:
       "max_radius": 15, "max_depth": 32,
       "base_stress": 512, "speed_factor": 8,
       "glueless_front_layer": true,
-      "min_rim_fill": 0.7, "min_spokes": 3, "spoke_per_reach": 4, "shape_rules_from_reach": 2
+      "min_rim_fill": 0.7, "min_spokes": 3, "spoke_per_reach": 4, "shape_rules_from_reach": 2,
+      "water_inset_max": 3, "water_inset_per_reach": 6
     },
     "speed_multiplier": 1.0,
     "stress_multiplier": 1.0,

@@ -79,6 +79,15 @@ public final class SpinRule {
 	 */
 	public static Result evaluate(Level level, BlockPos centre, Axis axis, int ring, int halfWidth, int depthMin,
 		int depthMax) {
+		return evaluate(level, centre, axis, ring, halfWidth, depthMin, depthMax, 0);
+	}
+
+	/**
+	 * As above, but a cell of an edge also counts when its water is up to {@code inset} cells further in, towards the
+	 * axle, along the same line (water running through a bearing wheel's outer blocks).
+	 */
+	public static Result evaluate(Level level, BlockPos centre, Axis axis, int ring, int halfWidth, int depthMin,
+		int depthMax, int inset) {
 		if (axis == Axis.Y || ring < 1)
 			return Result.NONE;
 		Direction across = across(axis);
@@ -89,14 +98,18 @@ public final class SpinRule {
 		int bottom = 0;
 		for (int u = -halfWidth; u <= halfWidth; u++) {
 			for (int d = depthMin; d <= depthMax; d++) {
-				BlockPos p = centre.relative(across, u).below(ring).relative(along, d);
-				if (isDriving(level.getFluidState(p)))
-					bottom++;
+				for (int k = 0; k <= inset; k++) {
+					BlockPos p = centre.relative(across, u).below(ring - k).relative(along, d);
+					if (isDriving(level.getFluidState(p))) {
+						bottom++;
+						break;
+					}
+				}
 			}
 		}
 
-		int pos = countSide(level, centre, across, along, ring, halfWidth, depthMin, depthMax, 1);
-		int neg = countSide(level, centre, across, along, ring, halfWidth, depthMin, depthMax, -1);
+		int pos = countSide(level, centre, across, along, ring, halfWidth, depthMin, depthMax, 1, inset);
+		int neg = countSide(level, centre, across, along, ring, halfWidth, depthMin, depthMax, -1, inset);
 
 		int direction = 0;
 		boolean posOk = pos >= needed, negOk = neg >= needed;
@@ -106,13 +119,17 @@ public final class SpinRule {
 	}
 
 	private static int countSide(Level level, BlockPos centre, Direction across, Direction along, int ring,
-		int halfWidth, int depthMin, int depthMax, int side) {
+		int halfWidth, int depthMin, int depthMax, int side, int inset) {
 		int count = 0;
 		for (int v = -halfWidth; v <= halfWidth; v++) {
 			for (int d = depthMin; d <= depthMax; d++) {
-				BlockPos p = centre.relative(across, side * ring).above(v).relative(along, d);
-				if (isMoving(level.getFluidState(p)))
-					count++;
+				for (int k = 0; k <= inset; k++) {
+					BlockPos p = centre.relative(across, side * (ring - k)).above(v).relative(along, d);
+					if (isMoving(level.getFluidState(p))) {
+						count++;
+						break;
+					}
+				}
 			}
 		}
 		return count;

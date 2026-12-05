@@ -345,9 +345,11 @@ public class WheelGameTests {
 
 	private static WaterWheelBearingBlockEntity bearingWheel(GameTestHelper h, Rig rig) {
 		BlockPos c = rig.centre();
+		// a round 5x5 wheel (corners left out: a full square measures as the bigger circle round its corners)
 		for (int x = -2; x <= 2; x++)
 			for (int y = -2; y <= 2; y++)
-				h.setBlock(c.offset(x, y, 0), Blocks.SPRUCE_PLANKS);
+				if (!(Math.abs(x) == 2 && Math.abs(y) == 2))
+					h.setBlock(c.offset(x, y, 0), Blocks.SPRUCE_PLANKS);
 		BlockPos bearingPos = c.north();
 		h.setBlock(bearingPos, MillraceBlocks.WATER_WHEEL_BEARING.get().defaultBlockState()
 			.setValue(WaterWheelBearingBlock.FACING, Direction.SOUTH));
@@ -364,8 +366,8 @@ public class WheelGameTests {
 		h.succeedWhen(() -> {
 			assertTrue(h, be.isRunning(), "not assembled");
 			assertTrue(h, be.getMovedContraption() != null
-				&& be.getMovedContraption().getContraption().getBlocks().size() == 25,
-				"wheel should be 25 blocks without glue, walls not included");
+				&& be.getMovedContraption().getContraption().getBlocks().size() == 21,
+				"wheel should be 21 blocks without glue, walls not included");
 			assertTrue(h, be.ring() == 3, "ring " + be.ring());
 			// the centre block left the world: it turns with the contraption
 			h.assertBlockNotPresent(Blocks.SPRUCE_PLANKS, rig.centre());
@@ -474,6 +476,48 @@ public class WheelGameTests {
 		float avg = dev.travelboy.createmillrace.bearing.WheelShape.rimFill(java.util.List.of(disc, cross, cross), reach);
 		assertTrue(h, avg < 0.7f, "average over layers " + avg);
 		h.succeed();
+	}
+
+	@GameTest(template = T)
+	public static void squareMeasuresAsItsCorners(GameTestHelper h) {
+		var square = shape(5, (u, v) -> true);
+		int reach = dev.travelboy.createmillrace.bearing.WheelShape.reach(java.util.List.of(square));
+		assertTrue(h, reach == 7, "an 11x11 square reaches " + reach + ", corners included");
+		float fill = dev.travelboy.createmillrace.bearing.WheelShape.rimFill(square, reach);
+		assertTrue(h, fill < 0.7f, "only the corners reach the edge: " + fill);
+		var circle = shape(5, (u, v) -> Math.hypot(u, v) <= 5.5);
+		int r = dev.travelboy.createmillrace.bearing.WheelShape.reach(java.util.List.of(circle));
+		assertTrue(h, r == 5 && dev.travelboy.createmillrace.bearing.WheelShape.rimFill(circle, r) >= 0.99f, "circle " + r);
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.waterInset(7, 3, 6) == 2, "15x15 water inset");
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.waterInset(15, 3, 6) == 3, "31x31 water inset");
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.waterInset(1, 3, 6) == 0, "3x3 water inset");
+		h.succeed();
+	}
+
+	/** The waterfall runs one cell inside the water ring, through the wheel's outer blocks, and still turns it. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void waterThroughTheWheelTurnsIt(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, true).bottom();
+		BlockPos c = rig.centre();
+		int top = rig.cy() + 4;
+		h.setBlock(new BlockPos(CX + 1, top, CZ), Blocks.STONE);
+		h.setBlock(new BlockPos(CX + 3, top, CZ), Blocks.GLASS);
+		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
+		h.setBlock(new BlockPos(CX + 2, top, CZ), Blocks.WATER); // falls down x = ring - 1, inside the wheel's edge
+		int expected = SpinRule.sideDirection(Axis.Z, 1);
+		h.succeedWhen(() -> {
+			be.updateWater();
+			assertTrue(h, be.waterInset() == 1, "inset " + be.waterInset());
+			assertTrue(h, be.water().direction() == expected, "water through the wheel: " + be.water());
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"bearing\":{\"water_inset_max\":0}}"));
+				be.updateWater();
+				assertTrue(h, be.water().direction() == 0, "with no inset the water inside the ring should not count");
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+				be.updateWater();
+			}
+		});
 	}
 
 	/** Four arms reaching into the water but no rim: the bearing assembles but the wheel doesn't count. */
