@@ -21,6 +21,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+/**
+ * The centre of a 7x7, 9x9 or 11x11 water wheel: a Create generator. Every water check (see MillraceConfig's
+ * waterCheckInterval) it runs the {@link SpinRule} on its ring of water cells and turns at the size's speed in the
+ * direction the side water pushes it, with the stress of its size times its material. It also keeps the material's
+ * look in step with the datapack, and shows the water on Engineer's Goggles.
+ */
 
 public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity implements WheelMaterials.Target {
 	private SpinRule.Result water = SpinRule.Result.NONE;

@@ -4,9 +4,12 @@ import dev.travelboy.createmillrace.wheel.WheelSize;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * Server config (synced to clients): base speed and stress of every wheel size, the bearing's formula and
- * global multipliers. Per-material multipliers live in datapacks (data/<namespace>/millrace/wheel_materials).
- * Every value here can also be overridden from a datapack (or KubeJS) through {@link MillraceSettings}.
+ * The configs. Server (synced to clients): speed, stress and upgrade cost of every big wheel size, the spin rule, the
+ * bearing's formula, limits and shape rules, and global multipliers. Client: the render inset of turning bearing
+ * wheels. Per-material multipliers live in datapacks (data/<namespace>/millrace/wheel_materials).
+ * <p>
+ * Every server value can also be overridden from a datapack or a KubeJS script through {@link MillraceSettings}: the
+ * getters here read the setting first and fall back to the config file.
  */
 public final class MillraceConfig {
 	public static final ForgeConfigSpec SPEC;

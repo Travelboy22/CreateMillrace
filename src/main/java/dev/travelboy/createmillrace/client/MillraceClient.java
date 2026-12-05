@@ -8,6 +8,10 @@ import dev.travelboy.createmillrace.registry.MillraceBlockEntities;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+/**
+ * Client setup: the big wheels' block entity renderer and partial models, the Water Wheel Bearing's renderer and
+ * Flywheel visual (Create's own bearing visuals), and the Ponder scenes.
+ */
 
 public final class MillraceClient {
 	private MillraceClient() {}

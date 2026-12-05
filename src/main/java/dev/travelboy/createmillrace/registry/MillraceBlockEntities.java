@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+/** Block entity types: one shared by the three big wheel sizes, and the Water Wheel Bearing's. */
 
 public final class MillraceBlockEntities {
 	public static final DeferredRegister<BlockEntityType<?>> TYPES =
