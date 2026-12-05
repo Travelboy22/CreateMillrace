@@ -94,7 +94,7 @@ def length(a):
     return math.sqrt(dot(a, a))
 
 
-def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centred=False):
+def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centred=False, strip=False):
     """Emits a quad with UVs taken from its real edge lengths (1 block = 16 px), so nothing stretches.
     The texture's grain is turned to run along `grain` (a direction) where the quad has an edge that way.
     rect pins the UVs to a fixed texture region instead (metal sprite parts)."""
@@ -106,6 +106,8 @@ def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centr
         # edge 0 maps to v, edge 1 to u
         if (mat in GRAIN_V and par1 and not par0) or (mat not in GRAIN_V and par0 and not par1):
             corners = corners[1:] + corners[:1]
+    if strip and length(sub(corners[1], corners[0])) > length(sub(corners[2], corners[1])):
+        corners = corners[1:] + corners[:1]  # the long edge takes u, the strip's length
     if rect is not None:
         ua, va, ub, vb = rect
         uvs = [(ua, vb), (ua, va), (ub, va), (ub, vb)]
@@ -129,17 +131,19 @@ def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centr
     obj.quad(mat, corners, uvs)
 
 
-def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0, 0), metal=None):
+def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0, 0), metal=None, panel=False):
     """Box in the frame (radial, tangential, y) rotated by `angle`. mats = (side_mat, end_mat); the end faces are
     the two radial ends. Boxes longer than a block on any axis are split so every face fits one texture tile
-    (only the outer faces are emitted). metal: CAP_METAL / BRACKET_METAL, pins the UVs to sprite regions."""
+    (only the outer faces are emitted). metal: CAP_METAL / BRACKET_METAL, pins the UVs to sprite regions.
+    panel: one piece, the whole texture on each big face and its border strip on the thin sides, so a framed
+    texture (Create's casings) reads as a framed board: the frame round the edge, the middle in the middle."""
     side, end = mats
     c, s_ = math.cos(angle), math.sin(angle)
     dirs = {"r": (c, 0, s_), "t": (-s_, 0, c), "y": (0, 1, 0)}
     g = dirs[grain]
 
     def split(a, b):
-        if metal is not None:
+        if metal is not None or panel:
             return [(a, b)]
         n = max(1, math.ceil((b - a) - 1e-6))
         return [(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) for i in range(n)]
@@ -165,7 +169,12 @@ def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0,
                 if i == len(rs) - 1:
                     faces.append(([P(a1, b0, h0), P(a1, b0, h1), P(a1, b1, h1), P(a1, b1, h0)], end, "end"))
                 for corners, mat, kind in faces:
-                    if metal is not None:
+                    if panel:
+                        if kind == "face":
+                            fit_quad(obj, mat, corners, centre, grain=g, rect=(0, 0, 16, 16))
+                        else:
+                            fit_quad(obj, mat, corners, centre, rect=(0, 0, 16, 2), strip=True)
+                    elif metal is not None:
                         rect = metal["face"] if kind == "face" else metal["edge"]
                         fit_quad(obj, mat, corners, centre, rect=rect)
                     elif kind == "end" and mat == "waterwheel_stripped_log":
@@ -274,7 +283,7 @@ def build(r):
     for i in range(paddles):
         a = 2 * math.pi * (i + 0.5) / paddles
         oriented_box(obj, a, rim_in + 0.0625, r_out, -0.0625, 0.0625, -0.0625, 1.0625,
-                     ("waterwheel_plank", "waterwheel_plank"), uv_off=(0, 0))  # every paddle looks the same
+                     ("waterwheel_plank", "waterwheel_plank"), panel=True)  # every paddle looks the same
     return obj
 
 
