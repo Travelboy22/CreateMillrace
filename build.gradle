@@ -38,10 +38,22 @@ repositories {
         forRepository { maven { name = 'Registrate'; url = 'https://mvn.devos.one/snapshots' } }
         filter { includeGroup 'com.tterrag.registrate' }
     }
+    // KubeJS and Rhino: an optional integration, compile-only (Modrinth version ids in gradle.properties)
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    compileOnly "maven.modrinth:kubejs:${kubejs_version}"
+    compileOnly "maven.modrinth:rhino:${rhino_version}"
+    // In-game testing with KubeJS: ./gradlew runClient -PwithKubeJS (or runGameTestServer -PwithKubeJS)
+    if (project.hasProperty('withKubeJS')) {
+        runtimeOnly "maven.modrinth:kubejs:${kubejs_version}"
+        runtimeOnly "maven.modrinth:rhino:${rhino_version}"
+    }
     implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}"
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}"
     runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"

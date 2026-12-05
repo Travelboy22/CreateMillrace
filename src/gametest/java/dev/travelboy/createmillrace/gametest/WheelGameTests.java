@@ -41,6 +41,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class WheelGameTests {
 	private static final String T = "empty_wheel";
+	private static final java.util.function.BooleanSupplier KUBEJS = () -> net.neoforged.fml.ModList.get().isLoaded("kubejs");
+	private static final net.minecraft.resources.ResourceLocation KJS_GOLD = net.minecraft.resources.ResourceLocation.parse("kubejs:gold");
+	private static final java.util.function.Function<net.minecraft.world.item.crafting.RecipeHolder<?>, Object> RECIPE_VALUE =
+		net.minecraft.world.item.crafting.RecipeHolder::value;
 	private static final int CX = 9, CZ = 4;
 
 	// ------------------------------------------------------------------ rig
@@ -542,6 +546,80 @@ public class WheelGameTests {
 			assertTrue(h, be.rimFill() < 0.7f, "rim fill " + be.rimFill());
 			assertTrue(h, be.water().direction() == 0 && be.getSpeed() == 0, "a sparse wheel turned: " + be.water());
 			h.succeed();
+		});
+	}
+
+	// ------------------------------------------------------------------ KubeJS (tools/kubejs-test/millrace_test.js)
+	// These need KubeJS and the test script: copy the script to run/kubejs/server_scripts/ and run
+	// ./gradlew runGameTestServer -PwithKubeJS. Without KubeJS they pass straight away.
+
+	private static boolean kubejs(GameTestHelper h) {
+		if (KUBEJS.getAsBoolean())
+			return true;
+		h.succeed();
+		return false;
+	}
+
+	@GameTest(template = T)
+	public static void kubejsBindingAndRecipe(GameTestHelper h) {
+		if (!kubejs(h))
+			return;
+		assertTrue(h, dev.travelboy.createmillrace.MillraceSettings.number(0, "kubejs_test", "value") == 42,
+			"Millrace.setting from the script");
+		assertTrue(h, WheelMaterials.get(KJS_GOLD).isPresent(), "Millrace.addMaterial from the script");
+		var recipe = h.getLevel().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("kubejs:handbook_from_stick"));
+		assertTrue(h, recipe.isPresent() && RECIPE_VALUE.apply(recipe.get()) instanceof dev.travelboy.createmillrace.book.KeepCatalystRecipe,
+			"recipe schema crafting_shapeless_keep_catalyst: " + recipe);
+		h.succeed();
+	}
+
+	@GameTest(template = T)
+	public static void kubejsWheelOutput(GameTestHelper h) {
+		if (!kubejs(h))
+			return;
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
+		var gold = WheelMaterials.get(KJS_GOLD).orElseThrow();
+		be.setMaterial(AppliedMaterial.of(KJS_GOLD, gold, java.util.Optional.empty()));
+		float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 2.5f * 10;
+		assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "wheelOutput x10 on gold: " + be.totalStress() + " vs " + expected);
+		h.succeed();
+	}
+
+	@GameTest(template = T)
+	public static void kubejsMaterialCancelled(GameTestHelper h) {
+		if (!kubejs(h))
+			return;
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
+		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack dirt = new ItemStack(Items.DIRT, 64);
+		player.setItemInHand(InteractionHand.MAIN_HAND, dirt);
+		be.applyMaterial(player, InteractionHand.MAIN_HAND, dirt);
+		assertTrue(h, be.getMaterial().id().equals(AppliedMaterial.WOOD), "materialApplied cancel: " + be.getMaterial().id());
+		assertTrue(h, dirt.getCount() == 64, "a cancelled upgrade takes nothing");
+		h.succeed();
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void kubejsWheelShapeAllowed(GameTestHelper h) {
+		if (!kubejs(h))
+			return;
+		// the four bare arms of sparseWheelDoesNotTurn, but the bearing stands on gold: the script allows the shape
+		Rig rig = Rig.of(h, 4, true).bottom().side(1);
+		BlockPos c = rig.centre();
+		for (int d = -3; d <= 3; d++) {
+			h.setBlock(c.offset(d, 0, 0), Blocks.SPRUCE_PLANKS);
+			h.setBlock(c.offset(0, d, 0), Blocks.SPRUCE_PLANKS);
+		}
+		BlockPos bearingPos = c.north();
+		h.setBlock(bearingPos.below(), Blocks.GOLD_BLOCK);
+		h.setBlock(bearingPos, MillraceBlocks.WATER_WHEEL_BEARING.get().defaultBlockState()
+			.setValue(WaterWheelBearingBlock.FACING, Direction.SOUTH));
+		WaterWheelBearingBlockEntity be = (WaterWheelBearingBlockEntity) h.getBlockEntity(bearingPos);
+		be.assemble();
+		h.succeedWhen(() -> {
+			be.updateWater();
+			assertTrue(h, be.rimFill() < 0.7f, "the shape breaks the rules: " + be.rimFill());
+			assertTrue(h, be.water().direction() != 0, "wheelShape setAllowed(true) should let it turn: " + be.water());
 		});
 	}
 

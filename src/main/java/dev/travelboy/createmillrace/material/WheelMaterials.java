@@ -37,7 +37,11 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 	public static final String DIRECTORY = "millrace/wheel_materials";
 
 	private static volatile Map<ResourceLocation, WheelMaterial> materials = Map.of();
+	/** Everything clients get: the datapack files plus script materials, as JSON text. */
 	private static volatile Map<ResourceLocation, String> rawJson = Map.of();
+	/** The datapack files alone, and materials added by scripts (MillraceAPI.addMaterial, cleared on script reload). */
+	private static volatile Map<ResourceLocation, String> datapackJson = Map.of();
+	private static final Map<ResourceLocation, String> SCRIPT_JSON = new java.util.concurrent.ConcurrentHashMap<>();
 
 	private WheelMaterials() {
 		super(new com.google.gson.Gson(), DIRECTORY);
@@ -59,8 +63,28 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 	protected void apply(Map<ResourceLocation, JsonElement> jsons, ResourceManager manager, ProfilerFiller profiler) {
 		Map<ResourceLocation, String> raw = new LinkedHashMap<>();
 		jsons.forEach((id, json) -> raw.put(id, json.toString()));
-		load(raw);
+		datapackJson = Map.copyOf(raw);
+		rebuild();
 		CreateMillrace.LOGGER.info("Loaded {} wheel materials", materials.size());
+	}
+
+	public static void putScript(ResourceLocation id, JsonElement json) {
+		SCRIPT_JSON.put(id, json.toString());
+		rebuild();
+	}
+
+	public static void clearScript() {
+		if (!SCRIPT_JSON.isEmpty()) {
+			SCRIPT_JSON.clear();
+			rebuild();
+		}
+	}
+
+	/** Datapack materials with the script ones on top (a script material replaces a datapack one of the same id). */
+	private static void rebuild() {
+		Map<ResourceLocation, String> merged = new LinkedHashMap<>(datapackJson);
+		merged.putAll(SCRIPT_JSON);
+		load(merged);
 	}
 
 	/** Parses materials from JSON text (datapack load on the server, sync payload on clients). */
@@ -138,6 +162,8 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 		}
 		if (level.isClientSide)
 			return ItemInteractionResult.SUCCESS;
+		if (!dev.travelboy.createmillrace.api.MillraceHooks.materialApplying(level, pos, player, id, !forWheel))
+			return ItemInteractionResult.FAIL;
 
 		if (!creative)
 			stack.shrink(cost);

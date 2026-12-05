@@ -11,6 +11,7 @@ import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEn
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import dev.travelboy.createmillrace.MillraceConfig;
+import dev.travelboy.createmillrace.api.MillraceHooks;
 import dev.travelboy.createmillrace.material.AppliedMaterial;
 import dev.travelboy.createmillrace.material.WheelMaterials;
 import dev.travelboy.createmillrace.wheel.SpinRule;
@@ -43,7 +44,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	private int ring;
 	private int depthMin;
 	private int depthMax;
-	/** 0: within the limits, 1: too wide, 2: too deep, 3: outer edge too sparse, 4: too few spokes.
+	/** 0: within the limits, 1: too wide, 2: too deep, 3: outer edge too sparse, 4: too few spokes, 5: a script
+	 * (MillraceHooks.wheelShape) turned the shape down.
 	 * Worked out on the server, synced for the goggles. */
 	private int limit;
 	/** Shape measured at assembly: outer edge fill (0..1) and spokes halfway out (see {@link WheelShape}). */
@@ -113,7 +115,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
 		if (level == null)
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, false, 1);
+		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, false, MillraceConfig.bearingUpgradeCost());
 	}
 
 	@Override
@@ -211,6 +213,13 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			: depthMax - depthMin + 1 > MillraceConfig.bearingMaxDepth() ? 2
 			: shapeChecked() && rimFill + 1e-4 < MillraceConfig.bearingMinRimFill() ? 3
 			: shapeChecked() && spokes < requiredSpokes() ? 4 : 0;
+		if (running && limit != 1 && limit != 2 && MillraceHooks.active()) {
+			// scripts may pass a shape the rules turn down, or turn down one they pass (limit 5)
+			Boolean allowed = MillraceHooks.wheelShape(level, worldPosition, ring - 1, depthMax - depthMin + 1, rimFill,
+				spokes, requiredSpokes(), limit == 0);
+			if (allowed != null)
+				limit = allowed ? 0 : limit == 0 ? 5 : limit;
+		}
 		if (!running || ring < 1 || limit != 0)
 			return SpinRule.Result.NONE;
 		Direction facing = getBlockState().getValue(BearingBlock.FACING);
@@ -244,7 +253,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		water = result;
 		if (directionChanged && result.direction() != 0)
 			dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "bearing_turning");
-		if (directionChanged || statsChanged)
+		boolean outputChanged = outputChanged();
+		if (directionChanged || statsChanged || outputChanged)
 			updateGeneratedRotation();
 		else if (changed || lookChanged)
 			sendData();
@@ -264,16 +274,52 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		water = SpinRule.Result.NONE;
 	}
 
+	/** RPM at full speed: the bearing formula for this ring times the material, then any script or mod hook. */
 	public float baseSpeed() {
-		if (ring < 1)
-			return 0;
-		return MillraceConfig.bearingSpeed(ring) * material.speedMultiplier();
+		return ring < 1 ? 0 : output()[0];
 	}
 
+	/** Total SU at full speed. */
 	public float totalStress() {
-		if (ring < 1)
-			return 0;
-		return MillraceConfig.bearingStress(ring, depthMax - depthMin + 1) * material.stressMultiplier();
+		return ring < 1 ? 0 : output()[1];
+	}
+
+	private final float[] output = new float[2];
+	private long outputTick = Long.MIN_VALUE;
+	/** The plain speed and stress the cached output was worked out from: a material or size change renews it. */
+	private float outputFromSpeed = -1, outputFromStress = -1;
+	/** Output at the last water check, to notice a script changing it (the network then needs a refresh). */
+	private float checkedSpeed = -1, checkedStress = -1;
+
+	private boolean outputChanged() {
+		float[] o = output();
+		boolean changed = o[0] != checkedSpeed || o[1] != checkedStress;
+		checkedSpeed = o[0];
+		checkedStress = o[1];
+		return changed;
+	}
+
+	/** Speed and stress, at most once a tick; server-side hooks (KubeJS wheelOutput) may change them. */
+	private float[] output() {
+		int layers = depthMax - depthMin + 1;
+		float speed = MillraceConfig.bearingSpeed(ring) * material.speedMultiplier();
+		float stress = MillraceConfig.bearingStress(ring, layers) * material.stressMultiplier();
+		if (level == null || level.isClientSide || !MillraceHooks.active()) {
+			output[0] = speed;
+			output[1] = stress;
+			return output;
+		}
+		long tick = level.getGameTime();
+		if (tick != outputTick || speed != outputFromSpeed || stress != outputFromStress) {
+			outputTick = tick;
+			outputFromSpeed = speed;
+			outputFromStress = stress;
+			MillraceHooks.WheelOutput out = MillraceHooks.output(level, worldPosition, true, ring - 1, layers,
+				material.id(), speed, stress);
+			output[0] = out.speed();
+			output[1] = out.stress();
+		}
+		return output;
 	}
 
 	@Override
@@ -332,6 +378,10 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 					.forGoggles(tooltip, 1);
 			else if (limit == 4)
 				new LangBuilder("createmillrace").translate("goggles.too_few_spokes", requiredSpokes())
+					.style(ChatFormatting.RED)
+					.forGoggles(tooltip, 1);
+			else if (limit == 5)
+				new LangBuilder("createmillrace").translate("goggles.not_allowed")
 					.style(ChatFormatting.RED)
 					.forGoggles(tooltip, 1);
 		}

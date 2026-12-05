@@ -6,6 +6,7 @@ import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.IRotate;
 
 import dev.travelboy.createmillrace.MillraceConfig;
+import dev.travelboy.createmillrace.api.MillraceHooks;
 import dev.travelboy.createmillrace.material.AppliedMaterial;
 import dev.travelboy.createmillrace.material.WheelMaterials;
 import net.minecraft.core.BlockPos;
@@ -64,7 +65,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	public ItemInteractionResult applyMaterial(Player player, InteractionHand hand, ItemStack stack) {
 		if (level == null)
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, true, size().upgradeCostFactor());
+		return WheelMaterials.tryApply(level, worldPosition, player, hand, stack, this, true, MillraceConfig.upgradeCost(size()));
 	}
 
 	@Override
@@ -95,7 +96,8 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 			if (size.ring >= WheelSize.NINE.ring)
 				dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "big_wheel_turning");
 		}
-		if (directionChanged || statsChanged)
+		boolean outputChanged = outputChanged();
+		if (directionChanged || statsChanged || outputChanged)
 			updateGeneratedRotation();
 		else if (changed || lookChanged)
 			sendData();
@@ -106,13 +108,54 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 			updateGeneratedRotation();
 	}
 
+	/** RPM at full speed: the config's speed for this size times the material, then any script or mod hook. */
 	public float baseSpeed() {
-		return MillraceConfig.wheelSpeed(size()) * material.speedMultiplier();
+		return output()[0];
 	}
 
 	/** Total SU at full speed. */
 	public float totalStress() {
-		return MillraceConfig.wheelStress(size()) * material.stressMultiplier();
+		return output()[1];
+	}
+
+	private final float[] output = new float[2];
+	private long outputTick = Long.MIN_VALUE;
+	/** The plain speed and stress the cached output was worked out from: a material or size change renews it. */
+	private float outputFromSpeed = -1, outputFromStress = -1;
+	/** Output at the last water check, to notice a script changing it (the network then needs a refresh). */
+	private float checkedSpeed = -1, checkedStress = -1;
+
+	private boolean outputChanged() {
+		float[] o = output();
+		boolean changed = o[0] != checkedSpeed || o[1] != checkedStress;
+		checkedSpeed = o[0];
+		checkedStress = o[1];
+		return changed;
+	}
+
+	/**
+	 * Speed and stress, worked out at most once a tick: on the server, listeners of {@link MillraceHooks} (the KubeJS
+	 * event wheelOutput) may change them; the client shows the plain values.
+	 */
+	private float[] output() {
+		float speed = MillraceConfig.wheelSpeed(size()) * material.speedMultiplier();
+		float stress = MillraceConfig.wheelStress(size()) * material.stressMultiplier();
+		if (level == null || level.isClientSide || !MillraceHooks.active()) {
+			output[0] = speed;
+			output[1] = stress;
+			return output;
+		}
+		long tick = level.getGameTime();
+		if (tick != outputTick || speed != outputFromSpeed || stress != outputFromStress) {
+			outputTick = tick;
+			outputFromSpeed = speed;
+			outputFromStress = stress;
+			MillraceHooks.WheelOutput out = MillraceHooks.output(level, worldPosition, false, size().halfWidth(), 1,
+				material.id(), speed, stress);
+			output[0] = out.speed();
+			output[1] = out.stress();
+		}
+		return output;
 	}
 
 	@Override
