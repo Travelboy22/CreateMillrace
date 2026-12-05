@@ -42,6 +42,7 @@ public class CreateMillrace {
 			MillraceNetwork.register();
 		}));
 		MinecraftForge.EVENT_BUS.addListener(WheelMaterials::onAddReloadListeners);
+		MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.AddReloadListenerEvent e) -> e.addListener(new MillraceSettings()));
 		MinecraftForge.EVENT_BUS.addListener(WheelMaterials::onDatapackSync);
 
 		DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MillraceClient.init(modBus));

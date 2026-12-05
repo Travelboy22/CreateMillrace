@@ -274,7 +274,7 @@ def build(r):
     for i in range(paddles):
         a = 2 * math.pi * (i + 0.5) / paddles
         oriented_box(obj, a, rim_in + 0.0625, r_out, -0.0625, 0.0625, -0.0625, 1.0625,
-                     ("waterwheel_plank", "waterwheel_plank"), uv_off=(i * 3, i * 7))
+                     ("waterwheel_plank", "waterwheel_plank"), uv_off=(0, 0))  # every paddle looks the same
     return obj
 
 

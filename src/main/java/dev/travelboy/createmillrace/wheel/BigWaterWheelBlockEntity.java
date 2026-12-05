@@ -79,14 +79,12 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		WheelSize size = size();
 		SpinRule.Result result = SpinRule.evaluate(level, worldPosition, axis(), size.ring, size.halfWidth(), 0, 0);
 
-		boolean statsChanged = WheelMaterials.get(material.id())
-			.map(m -> {
-				if (m.stressMultiplier() == material.stressMultiplier() && m.speedMultiplier() == material.speedMultiplier())
-					return false;
-				material = material.withStats(m);
-				return true;
-			})
-			.orElse(false);
+		// the datapack may have changed the material's stats or look since the wheel was upgraded
+		AppliedMaterial refreshed = WheelMaterials.get(material.id()).map(material::withStats).orElse(material);
+		boolean statsChanged = refreshed.stressMultiplier() != material.stressMultiplier()
+			|| refreshed.speedMultiplier() != material.speedMultiplier();
+		boolean lookChanged = !refreshed.sameAs(material);
+		material = refreshed;
 
 		boolean directionChanged = result.direction() != water.direction();
 		boolean changed = !result.equals(water);
@@ -98,7 +96,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		}
 		if (directionChanged || statsChanged)
 			updateGeneratedRotation();
-		else if (changed)
+		else if (changed || lookChanged)
 			sendData();
 	}
 

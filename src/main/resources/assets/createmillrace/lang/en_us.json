@@ -23,6 +23,7 @@
   "createmillrace.goggles.both_sides": "Water on both sides cancels out",
   "createmillrace.goggles.assemble_hint": "Build a wheel in front, then right-click with an empty hand",
   "createmillrace.goggles.too_large": "Too large: the wheel may reach at most %s blocks from the axis",
+  "createmillrace.goggles.too_deep": "Too deep: the wheel may be at most %s layers deep",
   "material.createmillrace.wood": "Wood",
   "material.createmillrace.andesite": "Andesite",
   "material.createmillrace.copper": "Copper",

@@ -99,7 +99,7 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 			return Optional.empty();
 		for (Map.Entry<ResourceLocation, WheelMaterial> e : sorted()) {
 			WheelMaterial m = e.getValue();
-			if ((forWheel ? m.wheels() : m.bearings()) && m.ingredient().test(stack))
+			if (m.enabled() && (forWheel ? m.wheels() : m.bearings()) && m.ingredient().test(stack))
 				return Optional.of(e);
 		}
 		return Optional.empty();

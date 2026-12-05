@@ -20,12 +20,13 @@ import net.minecraft.world.item.crafting.Ingredient;
  *   "speed_multiplier": 1.0,
  *   "textures": { "planks": "create:block/brass_casing", "log": "create:block/brass_block", "log_top": "create:block/brass_block" },
  *   "retexture_from_item": false,                   // true: take the look from the clicked block (planks), like Create's wheels
- *   "wheels": true, "bearings": true                // what it can be applied to
+ *   "wheels": true, "bearings": true,               // what it can be applied to
+ *   "enabled": true                                 // false switches the material off (modpacks, KubeJS)
  * }
  * </pre>
  */
 public record WheelMaterial(Ingredient ingredient, int count, int tier, float stressMultiplier, float speedMultiplier,
-	Optional<Textures> textures, boolean retextureFromItem, boolean wheels, boolean bearings) {
+	Optional<Textures> textures, boolean retextureFromItem, boolean wheels, boolean bearings, boolean enabled) {
 
 	public record Textures(ResourceLocation planks, ResourceLocation log, ResourceLocation logTop) {}
 
@@ -47,6 +48,6 @@ public record WheelMaterial(Ingredient ingredient, int count, int tier, float st
 		}
 		return new WheelMaterial(ingredient, count, GsonHelper.getAsInt(json, "tier", 0), stress, speed, textures,
 			GsonHelper.getAsBoolean(json, "retexture_from_item", false), GsonHelper.getAsBoolean(json, "wheels", true),
-			GsonHelper.getAsBoolean(json, "bearings", true));
+			GsonHelper.getAsBoolean(json, "bearings", true), GsonHelper.getAsBoolean(json, "enabled", true));
 	}
 }

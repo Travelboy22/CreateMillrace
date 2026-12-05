@@ -56,6 +56,10 @@ The bearing measures the wheel: if its blocks reach N blocks from the axis, it n
 ring N+1 blocks out, over every layer of the wheel's depth. It turns at 8/(N+1) RPM and gives 75% of a fixed big
 wheel of that size, +50% for each extra layer of depth (up to 3 layers). All of this is configurable.
 
+Limits (also configurable): a bearing wheel may reach up to **15 blocks** from the axis (a 31x31 wheel, with its
+water ring 16 blocks out) and be up to **32 layers** deep. The smallest is a single block in front of the bearing
+(water ring 1 block out, like Create's small wheel).
+
 ## Materials (Greate-style tiers)
 
 Right-click a wheel (any part of it) or a bearing with a material to upgrade it:
@@ -68,7 +72,9 @@ Right-click a wheel (any part of it) or a bearing with a material to upgrade it:
 | Brass | Brass Sheets (`#forge:plates/brass`) | 8 / 12 / 16 | 4 | x3 |
 | Industrial Iron | Block of Industrial Iron | 2 / 3 / 4 | 1 | x4 |
 
-Big wheels cost the material's `count` times 2, 3 or 4 (7x7, 9x9, 11x11). Wheels take the material's look.
+Big wheels cost the material's `count` times 2, 3 or 4 (7x7, 9x9, 11x11). Wheels take the material's look: the
+metal goes on the outside (rim and paddles) with the inside (spokes and hub) in spruce for andesite and brass,
+industrial iron for copper, and weathered iron for industrial iron.
 
 ### For modpack makers
 
@@ -87,16 +93,19 @@ Everything is data-driven:
     "speed_multiplier": 1.0,
     "textures": {
       "planks": "create:block/brass_casing",
-      "log": "create:block/brass_block",
-      "log_top": "create:block/brass_block"
+      "log": "minecraft:block/spruce_log",
+      "log_top": "minecraft:block/spruce_log_top"
     },
     "retexture_from_item": false,
     "wheels": true,
-    "bearings": true
+    "bearings": true,
+    "enabled": true
   }
   ```
 
-  `textures` are block-atlas sprites for the boards, spokes and hub. `retexture_from_item: true` takes the look
+  `textures` are block-atlas sprites: `planks` for the outside (rim and paddles), `log` and `log_top` for the inside
+  (spokes, braces and hub). `wheels` / `bearings` say what the material can upgrade, and `enabled: false` switches
+  a material off entirely. `retexture_from_item: true` takes the look
   from the planks you click with instead (Create's own wheel behaviour). Name it in a lang file with
   `material.<namespace>.<name>`.
 - **Recipes:** normal JSON recipes in `data/createmillrace/recipes/` (`water_wheel_7x7`, `water_wheel_9x9`,
@@ -104,8 +113,65 @@ Everything is data-driven:
 - **Which fluids drive wheels:** the fluid tag `createmillrace:drives_water_wheels` (default `#minecraft:water`, plus
   TerraFirmaCraft's salt, spring and river water through the optional `#tfc:any_infinite_water` when TFC is installed).
 - **Config** (`serverconfig/createmillrace-server.toml`): speed and stress of every size, the bearing's
-  efficiency, depth bonus, maximum size and glue-free building, global speed/stress multipliers and the water check
-  interval.
+  efficiency, base stress, speed factor, depth bonus, maximum radius and depth, glue-free building, global
+  speed/stress multipliers and the water check interval.
+- **Settings from a datapack:** every config value can also be set from data, so a modpack or KubeJS script can
+  change it without the TOML. Files in `data/<namespace>/millrace/settings/*.json` are merged; keys you leave out
+  keep the config value.
+
+  ```json
+  {
+    "wheels": {
+      "7x7": { "speed": 2.6667, "stress": 1152 },
+      "9x9": { "speed": 2.0, "stress": 2048 },
+      "11x11": { "speed": 1.6, "stress": 3200 }
+    },
+    "bearing": {
+      "efficiency": 0.75, "layer_bonus": 0.5, "max_layers": 3,
+      "max_radius": 15, "max_depth": 32,
+      "base_stress": 512, "speed_factor": 8,
+      "glueless_front_layer": true
+    },
+    "speed_multiplier": 1.0,
+    "stress_multiplier": 1.0,
+    "water_check_interval": 20
+  }
+  ```
+
+### KubeJS
+
+Materials, settings, recipes, the fluid tag and the handbook catalyst tag are all normal data, so KubeJS can change
+every one of them. A server script (`kubejs/server_scripts/millrace.js`; event names are KubeJS 6's for 1.20.1, check the
+KubeJS docs for your version):
+
+```js
+ServerEvents.highPriorityData(event => {
+  // settings: stronger 11x11, bearing wheels up to 41x41 and 5 layers deep
+  event.addJson('createmillrace:millrace/settings/my_pack.json', {
+    wheels: { '11x11': { stress: 6000 } },
+    bearing: { max_radius: 20, max_depth: 5 }
+  })
+  // switch copper off, add a gold tier
+  event.addJson('createmillrace:millrace/wheel_materials/copper.json', {
+    ingredient: { tag: 'forge:plates/copper' }, enabled: false
+  })
+  event.addJson('my_pack:millrace/wheel_materials/gold.json', {
+    ingredient: { tag: 'forge:ingots/gold' }, count: 4, tier: 5, stress_multiplier: 5.0,
+    textures: { planks: 'minecraft:block/gold_block', log: 'minecraft:block/spruce_log',
+                log_top: 'minecraft:block/spruce_log_top' }
+  })
+})
+
+ServerEvents.recipes(event => {
+  event.remove({ id: 'createmillrace:water_wheel_11x11' })
+  event.shaped('createmillrace:water_wheel_11x11', ['AAA', 'ABA', 'AAA'],
+    { A: 'createmillrace:water_wheel_9x9', B: 'create:brass_casing' })
+})
+
+ServerEvents.tags('fluid', event => {
+  event.add('createmillrace:drives_water_wheels', 'minecraft:lava') // if you want lava wheels
+})
+```
 
 ## Ponder scenes
 
