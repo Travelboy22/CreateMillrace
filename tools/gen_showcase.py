@@ -13,6 +13,9 @@ Rows (every wheel turns around the Z axis in the plane z = row, its output goes 
   z = 170 wheels built to the shape rules (70% of the outer edge, enough spokes), and two that break them
           (also in millrace_showcase:rules)
 The custom rows are also in their own function, millrace_showcase:extreme, to add them to a built world.
+Water that runs inside a wheel's edge (the 31x31, the classic and the paddle wheel) is left out of the build: start
+the bearings first, then run millrace_showcase:water_through, or the waterfalls land on the still-solid wheels and
+spill everywhere.
 Each wheel sits over a channel of water along the bottom edge of its water ring, with a waterfall down its east
 side fed by a source at the top corner, so it turns as soon as it is built.
 """
@@ -329,6 +332,12 @@ def shape_ok(layers, reach):
     return fill + 1e-4 >= 0.7 and spokes >= need, fill, spokes, need
 
 
+# Water that runs inside a wheel's edge can only go in once the wheel turns: until then the wheel is solid blocks,
+# and the waterfall would land on them and spill everywhere. Those sources are kept here and written to their own
+# function, millrace_showcase:water_through, to run after the bearings are started.
+WATER_THROUGH = []
+
+
 def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood", expect=True, water_in=0):
     """A wheel of `cells` ({(u, v): block}) on a Water Wheel Bearing facing south, `depth` layers deep (layers after
     the first are `back_cells`, or the same, and are held on with one Super Glue box). Water: a channel under all
@@ -386,7 +395,7 @@ def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="w
     sign(out, cx, zl + 3, label)
     return lambda: (
         out.append("fill %d %d %d %d %d %d minecraft:water" % (cx - ring, GROUND, z, cx + ring, GROUND, zl)),
-        out.append(sources),
+        (WATER_THROUGH if water_in else out).append(sources),
     )
 
 
@@ -521,13 +530,16 @@ def main():
     extreme(ext)
     rules = []
     rules_row(rules)
-    rules.append('tellraw @a {"text":"Shape rules row built (z = 170). Right-click each bearing with an empty hand.","color":"aqua"}')
+    rules.append('tellraw @a {"text":"Shape rules row built (z = 170). Right-click each bearing with an empty hand, then run /function millrace_showcase:water_through.","color":"aqua"}')
     ext += rules
-    ext.append('tellraw @a {"text":"Custom wheels built. Right-click each bearing with an empty hand.","color":"aqua"}')
+    ext.append('tellraw @a {"text":"Custom wheels built. Right-click each bearing with an empty hand, then run /function millrace_showcase:water_through.","color":"aqua"}')
     out += ext
     out.append('tellraw @a {"text":"Millrace showcase built.","color":"aqua"}')
     with open(os.path.join(fn, "build.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(out) + "\n")
+    through = WATER_THROUGH + ['tellraw @a {"text":"Water now runs through the edges of the turning wheels.","color":"aqua"}']
+    with open(os.path.join(fn, "water_through.mcfunction"), "w", newline="\n") as f:
+        f.write("\n".join(through) + "\n")
     with open(os.path.join(fn, "rules.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(rules) + "\n")
     with open(os.path.join(fn, "extreme.mcfunction"), "w", newline="\n") as f:

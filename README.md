@@ -61,6 +61,9 @@ under it and 45 down each side, and needs at least half of each wet. One waterfa
 trough of water along the top of the side so the waterfall covers the whole depth. It turns at 8/(N+1) RPM and gives 75% of a fixed big
 wheel of that size, +50% for each extra layer of depth (up to 3 layers). All of this is configurable.
 
+Water inside the ring (running through the wheel's outer blocks) goes in once the wheel is turning: until it's assembled the wheel is solid blocks, and a waterfall
+would land on them and spread everywhere. Once it turns, the water falls straight through it.
+
 Limits (also configurable): a bearing wheel may reach up to **15 blocks** from the axis (a 31x31 wheel, with its
 water ring 16 blocks out) and be up to **32 layers** deep. The smallest is a single block in front of the bearing
 (water ring 1 block out, like Create's small wheel).
