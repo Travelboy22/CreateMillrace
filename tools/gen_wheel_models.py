@@ -94,7 +94,7 @@ def length(a):
     return math.sqrt(dot(a, a))
 
 
-def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centred=False, strip=False):
+def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centred=False):
     """Emits a quad with UVs taken from its real edge lengths (1 block = 16 px), so nothing stretches.
     The texture's grain is turned to run along `grain` (a direction) where the quad has an edge that way.
     rect pins the UVs to a fixed texture region instead (metal sprite parts)."""
@@ -106,8 +106,6 @@ def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centr
         # edge 0 maps to v, edge 1 to u
         if (mat in GRAIN_V and par1 and not par0) or (mat not in GRAIN_V and par0 and not par1):
             corners = corners[1:] + corners[:1]
-    if strip and length(sub(corners[1], corners[0])) > length(sub(corners[2], corners[1])):
-        corners = corners[1:] + corners[:1]  # the long edge takes u, the strip's length
     if rect is not None:
         ua, va, ub, vb = rect
         uvs = [(ua, vb), (ua, va), (ub, va), (ub, vb)]
@@ -131,19 +129,17 @@ def fit_quad(obj, mat, corners, centre, grain=None, off=(0, 0), rect=None, centr
     obj.quad(mat, corners, uvs)
 
 
-def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0, 0), metal=None, panel=False):
+def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0, 0), metal=None):
     """Box in the frame (radial, tangential, y) rotated by `angle`. mats = (side_mat, end_mat); the end faces are
     the two radial ends. Boxes longer than a block on any axis are split so every face fits one texture tile
-    (only the outer faces are emitted). metal: CAP_METAL / BRACKET_METAL, pins the UVs to sprite regions.
-    panel: one piece, the whole texture on each big face and its border strip on the thin sides, so a framed
-    texture (Create's casings) reads as a framed board: the frame round the edge, the middle in the middle."""
+    (only the outer faces are emitted). metal: CAP_METAL / BRACKET_METAL, pins the UVs to sprite regions."""
     side, end = mats
     c, s_ = math.cos(angle), math.sin(angle)
     dirs = {"r": (c, 0, s_), "t": (-s_, 0, c), "y": (0, 1, 0)}
     g = dirs[grain]
 
     def split(a, b):
-        if metal is not None or panel:
+        if metal is not None:
             return [(a, b)]
         n = max(1, math.ceil((b - a) - 1e-6))
         return [(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) for i in range(n)]
@@ -169,12 +165,7 @@ def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0,
                 if i == len(rs) - 1:
                     faces.append(([P(a1, b0, h0), P(a1, b0, h1), P(a1, b1, h1), P(a1, b1, h0)], end, "end"))
                 for corners, mat, kind in faces:
-                    if panel:
-                        if kind == "face":
-                            fit_quad(obj, mat, corners, centre, grain=g, rect=(0, 0, 16, 16))
-                        else:
-                            fit_quad(obj, mat, corners, centre, rect=(0, 0, 16, 2), strip=True)
-                    elif metal is not None:
+                    if metal is not None:
                         rect = metal["face"] if kind == "face" else metal["edge"]
                         fit_quad(obj, mat, corners, centre, rect=rect)
                     elif kind == "end" and mat == "waterwheel_stripped_log":
@@ -182,6 +173,59 @@ def oriented_box(obj, angle, r0, r1, t0, t1, y0, y1, mats, grain="r", uv_off=(0,
                         fit_quad(obj, mat, corners, centre, centred=True)
                     else:
                         fit_quad(obj, mat, corners, centre, grain=g, off=off)
+
+
+def slice9(length, border=2, size=16):
+    """Splits `length` pixels into (target0, target1, source0, source1) runs, all at 1:1: the texture's border
+    pixels at both ends, and its middle (size - 2 * border) repeated in even chunks between them. Any texture
+    keeps square pixels; a framed one (Create's casings have a 2 px frame) keeps its frame on the outside."""
+    mid_src = size - 2 * border
+    runs = [(0, border, 0, border)]
+    mid = length - 2 * border
+    n = max(1, math.ceil(mid / mid_src))
+    sizes = [mid // n + (1 if i < mid % n else 0) for i in range(n)]
+    pos = border
+    for sz in sizes:
+        s0 = border + (mid_src - sz) // 2
+        runs.append((pos, pos + sz, s0, s0 + sz))
+        pos += sz
+    runs.append((length - border, length, size - border, size))
+    return [r for r in runs if r[1] > r[0]]
+
+
+def emit(obj, mat, corners, uvs, centre):
+    """A quad with its UVs, wound counter-clockwise seen from outside."""
+    n = cross(sub(corners[1], corners[0]), sub(corners[2], corners[0]))
+    mid = tuple(sum(c[i] for c in corners) / 4 for i in range(3))
+    if dot(n, sub(mid, centre)) < 0:
+        corners, uvs = list(reversed(corners)), list(reversed(uvs))
+    obj.quad(mat, corners, uvs)
+
+
+def paddle(obj, angle, r0, length_px, depth_px, y0, thick_px=2, mat="waterwheel_plank"):
+    """A paddle board at 1:1 pixels: both big faces are 9-sliced from the texture (frame outside, middle inside),
+    the thin sides show the texture's frame strip (its top two rows), cut the same way along their length."""
+    P = lambda r, t, y: pt(r, angle, y, t)
+    px = 1 / 16.0
+    th = thick_px * px / 2
+    centre = P(r0 + length_px * px / 2, 0, y0 + depth_px * px / 2)
+    R = lambda a: r0 + a * px
+    Y = lambda a: y0 + a * px
+    # big faces: u along the radius, v along the depth
+    for t in (-th, th):
+        for (a0, a1, u0, u1) in slice9(length_px):
+            for (b0, b1, v0, v1) in slice9(depth_px):
+                emit(obj, mat, [P(R(a0), t, Y(b0)), P(R(a1), t, Y(b0)), P(R(a1), t, Y(b1)), P(R(a0), t, Y(b1))],
+                     [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], centre)
+    # thin sides: the frame strip (rows 0..thick) along their length
+    for r in (R(0), R(length_px)):   # radial ends, along the depth
+        for (b0, b1, u0, u1) in slice9(depth_px):
+            emit(obj, mat, [P(r, -th, Y(b0)), P(r, -th, Y(b1)), P(r, th, Y(b1)), P(r, th, Y(b0))],
+                 [(u0, 0), (u1, 0), (u1, thick_px), (u0, thick_px)], centre)
+    for y in (Y(0), Y(depth_px)):    # depth ends, along the radius
+        for (a0, a1, u0, u1) in slice9(length_px):
+            emit(obj, mat, [P(R(a0), -th, y), P(R(a1), -th, y), P(R(a1), th, y), P(R(a0), th, y)],
+                 [(u0, 0), (u1, 0), (u1, thick_px), (u0, thick_px)], centre)
 
 
 def orient(corners, centre):
@@ -213,28 +257,36 @@ def prism(obj, n, radius, y0, y1, side_mat, end_mat):
 
 
 def ring(obj, r_in, r_out, y0, y1, segments, mat, phase=0.0):
-    """A flat ring of plank segments; the boards run around the ring."""
+    """A flat ring of plank segments at 1:1 pixels, cut like the paddles: across the band (6 px wide on the faces,
+    4 px on the edges) the texture's border rows sit at both edges and its middle between them, so a casing gives
+    a trimmed band; along the ring each segment shows the middle of the texture, the same on every segment."""
+    width_px = round((r_out - r_in) * 16)
+    thick_px = round((y1 - y0) * 16)
     for i in range(segments):
         a0 = phase + 2 * math.pi * i / segments
         a1 = phase + 2 * math.pi * (i + 1) / segments
         P = lambda r, a, y: pt(r, a, y)
-        mid_a = (a0 + a1) / 2
-        centre = P((r_in + r_out) / 2, mid_a, (y0 + y1) / 2)
-        tangent = (-math.sin(mid_a), 0, math.cos(mid_a))
-        off = ((i * 5) % 11, (i * 3) % 7)
-        for corners in (
-            [P(r_in, a0, y0), P(r_out, a0, y0), P(r_out, a1, y0), P(r_in, a1, y0)],
-            [P(r_in, a0, y1), P(r_in, a1, y1), P(r_out, a1, y1), P(r_out, a0, y1)],
-            [P(r_out, a0, y0), P(r_out, a0, y1), P(r_out, a1, y1), P(r_out, a1, y0)],
-            [P(r_in, a0, y0), P(r_in, a1, y0), P(r_in, a1, y1), P(r_in, a0, y1)],
-        ):
-            fit_quad(obj, mat, corners, centre, grain=tangent, off=off)
-
+        centre = P((r_in + r_out) / 2, (a0 + a1) / 2, (y0 + y1) / 2)
+        chord = 2 * (r_in + r_out) / 2 * math.sin((a1 - a0) / 2) * 16
+        u0 = 2 + (12 - chord) / 2
+        u1 = u0 + chord
+        # flat faces: bands across the radius
+        for y in (y0, y1):
+            for (b0, b1, v0, v1) in slice9(width_px):
+                ra, rb = r_in + b0 / 16.0, r_in + b1 / 16.0
+                emit(obj, mat, [P(ra, a0, y), P(ra, a1, y), P(rb, a1, y), P(rb, a0, y)],
+                     [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], centre)
+        # outer and inner edges: bands across the thickness
+        for r in (r_in, r_out):
+            for (b0, b1, v0, v1) in slice9(thick_px):
+                ya, yb = y0 + b0 / 16.0, y0 + b1 / 16.0
+                emit(obj, mat, [P(r, a0, ya), P(r, a1, ya), P(r, a1, yb), P(r, a0, yb)],
+                     [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], centre)
 
 def build(r):
     spokes, paddles = SIZES[r]
     obj = Obj()
-    r_out = r + 0.44          # paddle tips reach into the water ring, like Create's large wheel (2.44)
+    # paddle tips reach r + 0.4375 into the water ring, like Create's large wheel (2.44)
     rim_out = r - 0.0625
     rim_in = rim_out - 0.375
     front = (0.0625, 0.3125)  # y bands of the front and back spoke wheels and rims
@@ -282,8 +334,8 @@ def build(r):
     # Paddles: radial boards through the full depth, sticking out past the rim
     for i in range(paddles):
         a = 2 * math.pi * (i + 0.5) / paddles
-        oriented_box(obj, a, rim_in + 0.0625, r_out, -0.0625, 0.0625, -0.0625, 1.0625,
-                     ("waterwheel_plank", "waterwheel_plank"), panel=True)  # every paddle looks the same
+        # 13 px from just inside the rim to the tip, 18 px deep: every paddle looks the same
+        paddle(obj, a, rim_in + 0.0625, 13, 18, -0.0625)
     return obj
 
 
