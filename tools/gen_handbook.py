@@ -103,7 +103,7 @@ entry("getting_started", "welcome", "Welcome", f"{NS}:water_wheel_7x7", 0, [
 ], spotlight=f"{NS}:water_wheel_7x7")
 entry("getting_started", "this_book", "This Book", "minecraft:book", 1, [
     "The $(l)Tasks$() category is a short course through the mod. Each task opens when you finish the one before it, and its last goal gives a small reward.",
-    "Lost this book? Craft a new one from a book and any Millrace water wheel or the bearing. The wheel stays in the crafting grid.",
+    "Lost this book? Craft a new one from a book and any Millrace water wheel or the bearing. The wheel stays in the crafting grid.$(br2)Hover over a wheel or the bearing in your inventory and hold W to watch how it works.",
 ], crafting=[f"{NS}:{BOOK}"])
 
 # ---------------------------------------------------------------- big wheels
@@ -124,20 +124,29 @@ entry("big_wheels", "building", "Building One", f"{NS}:water_wheel_7x7", 2, [
 # ---------------------------------------------------------------- bearing
 entry("bearing", "building", "Building a Wheel", f"{NS}:water_wheel_bearing", 0, [
     "Build your own water wheel from any blocks and turn it on this bearing. The whole build turns, centre block included, the same way a windmill bearing turns its sails.",
-    "Place the bearing facing where the wheel will be. Build the wheel in front of it, then right-click the bearing with an empty hand. Right-click again to take the wheel apart.$(br2)In the front layer, touching blocks join the wheel without glue. Thicker wheels need Super Glue or chassis.",
+    "Place the bearing facing where the wheel will be. Build the wheel in front of it, then right-click the bearing with an empty hand. Right-click again to take the wheel apart.$(br2)In the front layer, touching blocks join the wheel without glue. Deeper layers need Super Glue or chassis.",
 ], crafting=[f"{NS}:water_wheel_bearing"])
-entry("bearing", "power", "Size and Power", "create:shaft", 1, [
-    "The bearing measures your wheel. If its blocks reach N blocks from the axis, it needs water in the ring N+1 blocks out, by the same rule as the big wheels.",
-    "It gives three quarters of a big wheel of the same size, plus half again for each extra layer of depth, up to three layers. Goggles on the bearing show the wheel's size and its water.",
+entry("bearing", "shape", "Shape Rules", "minecraft:compass", 1, [
+    "A wheel's size is a circle: its farthest block from the axle, in a straight line. A square's corners count, so a square wheel measures as the bigger circle around it. Build round.$(br2)Wheels five blocks across or bigger follow two rules.",
+    # "%%" is a single percent sign: lang lines are format strings
+    "$(l)Outer edge$(): at least 70%% of the way round, the wheel must reach its full size. A rim, a ring of paddles or a disc pass; a star of spokes or a square don't.$(br2)$(l)Spokes$(): the rim needs 3 spokes from hub to rim, plus one for every 4 blocks of size. A solid disc always passes.",
+    "A wheel that breaks a rule still assembles, but it doesn't turn.$(br2)Goggles on the bearing show how much of the edge is filled, how many spokes it has, and which rule it breaks.",
+])
+entry("bearing", "power", "Water and Power", "minecraft:water_bucket", 2, [
+    "If the wheel reaches N blocks from the axle, it needs water in the ring N+1 blocks out, by the same rule as the big wheels.$(br2)Once it turns, the water may also run into its outer edge: 1 block, 2 from 13 across, 3 from 25 across. It falls straight through the turning blocks.",
+    "Add that water after the wheel turns. Before then its blocks are solid, and a waterfall would land on them and spread.$(br2)A thicker wheel needs water across every layer: feed the waterfall from a trough along the top of the side.",
+    "It gives three quarters of a big wheel of the same size, plus half again for each extra layer of depth, up to three layers.$(br2)Goggles on the bearing show the wheel's size, its water and its shape.",
 ])
 
 # ---------------------------------------------------------------- materials
 entry("materials", "upgrading", "Upgrading", "create:brass_sheet", 0, [
-    "Right-click a wheel or a bearing with a material to upgrade it. Big wheels take 2, 3 or 4 times the listed amount (7x7, 9x9, 11x11).",
-    "$(l)Wood$(): any planks, x1. Changes the wheel's wood.$(br)$(l)Andesite$(): 4 Andesite Alloy, x1.5.$(br)$(l)Copper$(): 4 Copper Sheets, x2.$(br)$(l)Brass$(): 4 Brass Sheets, x3.$(br)$(l)Industrial Iron$(): 1 Block of Industrial Iron, x4.",
+    "Right-click a wheel or a bearing with a material to upgrade it. Big wheels take 2, 3 or 4 times the listed amount (7x7, 9x9, 11x11).$(br2)A big wheel takes on the material's look: a brass wheel gets brass paddles and rims.",
+    "$(l)Wood$(): any planks, x1. Changes the wheel's wood.$(br)$(l)Andesite$(): 4 Alloy, x1.5.$(br)$(l)Copper$(): 4 Copper Sheets, x2.$(br)$(l)Brass$(): 4 Brass Sheets, x3.$(br)$(l)Industrial Iron$(): 1 Block of Industrial Iron, x4.",
 ])
 entry("materials", "pack_makers", "For Pack Makers", "minecraft:knowledge_book", 1, [
-    "Materials, recipes and the fluids that drive wheels are all data files, so a datapack can change them or add new ones.$(br2)Materials live in data/<namespace>/millrace/wheel_materials. Speeds and stress for each size are in the server config.",
+    "Materials, recipes and the fluids that drive wheels are all data files, so a datapack can change them or add new ones.$(br2)Materials live in data/<namespace>/millrace/wheel_materials. A material can also be switched off.",
+    "Speeds, stress, upgrade costs, the spin rule, the bearing's limits and the shape rules are in the server config. Every one of them can also be set from data/<namespace>/millrace/settings, so a datapack can change them too.",
+    "With KubeJS, server scripts can change settings and add materials through Millrace, and listen to MillraceEvents: wheelOutput, materialApplied and wheelShape. The mod's README lists every option.",
 ])
 
 # ---------------------------------------------------------------- tasks (gated, with advancement rewards)

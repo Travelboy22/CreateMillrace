@@ -324,7 +324,7 @@ public final class MillraceScenes {
 		scene.idle(100);
 
 		scene.overlay().showText(70)
-			.text("Materials upgrade the bearing too, the same way they upgrade the big wheels")
+			.text("Right-click the bearing with a material to raise its stress capacity, as on the big wheels. The wheel's own blocks stay as you built them")
 			.placeNearTarget()
 			.pointAt(util.vector().blockSurface(bearing, Direction.WEST));
 		scene.idle(70);
