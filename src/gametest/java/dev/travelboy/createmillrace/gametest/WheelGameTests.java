@@ -437,6 +437,70 @@ public class WheelGameTests {
 		h.succeed();
 	}
 
+	// ------------------------------------------------------------------ wheel shape rules
+
+	private static java.util.Set<Long> shape(int reach, java.util.function.BiPredicate<Integer, Integer> keep) {
+		java.util.Set<Long> cells = new java.util.HashSet<>();
+		for (int u = -reach; u <= reach; u++)
+			for (int v = -reach; v <= reach; v++)
+				if (keep.test(u, v))
+					cells.add(dev.travelboy.createmillrace.bearing.WheelShape.key(u, v));
+		return cells;
+	}
+
+	@GameTest(template = T)
+	public static void wheelShapeRules(GameTestHelper h) {
+		int reach = 6;
+		// a round rim with 6 spokes: passes both
+		var wheel = shape(reach, (u, v) -> Math.abs(Math.hypot(u, v) - reach) <= 0.72
+			|| (u == 0 || v == 0 || Math.abs(Math.abs(u) - Math.abs(v)) == 0) && Math.hypot(u, v) <= reach);
+		float fill = dev.travelboy.createmillrace.bearing.WheelShape.rimFill(wheel, reach);
+		int spokes = dev.travelboy.createmillrace.bearing.WheelShape.spokes(java.util.List.of(wheel), reach);
+		assertTrue(h, fill >= 0.7f, "round rim fill " + fill);
+		assertTrue(h, spokes >= 4, "round rim spokes " + spokes);
+		// a disc is solid
+		var disc = shape(reach, (u, v) -> Math.hypot(u, v) <= reach + 0.5);
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.spokes(java.util.List.of(disc), reach)
+			== dev.travelboy.createmillrace.bearing.WheelShape.SOLID, "disc should be solid");
+		// four sticks: the outer edge is mostly empty
+		var cross = shape(reach, (u, v) -> u == 0 || v == 0);
+		float crossFill = dev.travelboy.createmillrace.bearing.WheelShape.rimFill(cross, reach);
+		assertTrue(h, crossFill < 0.7f, "a cross of sticks fills " + crossFill);
+		// a full rim on one spoke: one spoke only
+		var lollipop = shape(reach, (u, v) -> Math.abs(Math.hypot(u, v) - reach) <= 0.72 || v == 0 && u >= 0);
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.rimFill(lollipop, reach) >= 0.7f, "lollipop rim");
+		assertTrue(h, dev.travelboy.createmillrace.bearing.WheelShape.spokes(java.util.List.of(lollipop), reach) == 1,
+			"lollipop spokes");
+		// a hollow middle layer pulls the average down
+		float avg = dev.travelboy.createmillrace.bearing.WheelShape.rimFill(java.util.List.of(disc, cross, cross), reach);
+		assertTrue(h, avg < 0.7f, "average over layers " + avg);
+		h.succeed();
+	}
+
+	/** Four arms reaching into the water but no rim: the bearing assembles but the wheel doesn't count. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void sparseWheelDoesNotTurn(GameTestHelper h) {
+		Rig rig = Rig.of(h, 4, true).bottom().side(1);
+		BlockPos c = rig.centre();
+		for (int d = -3; d <= 3; d++) {
+			h.setBlock(c.offset(d, 0, 0), Blocks.SPRUCE_PLANKS);
+			h.setBlock(c.offset(0, d, 0), Blocks.SPRUCE_PLANKS);
+		}
+		BlockPos bearingPos = c.north();
+		h.setBlock(bearingPos, MillraceBlocks.WATER_WHEEL_BEARING.get().defaultBlockState()
+			.setValue(WaterWheelBearingBlock.FACING, Direction.SOUTH));
+		WaterWheelBearingBlockEntity be = (WaterWheelBearingBlockEntity) h.getBlockEntity(bearingPos);
+		be.assemble();
+		h.runAfterDelay(60, () -> {
+			be.updateWater();
+			assertTrue(h, be.isRunning(), "should assemble");
+			assertTrue(h, be.ring() == 4, "ring " + be.ring());
+			assertTrue(h, be.rimFill() < 0.7f, "rim fill " + be.rimFill());
+			assertTrue(h, be.water().direction() == 0 && be.getSpeed() == 0, "a sparse wheel turned: " + be.water());
+			h.succeed();
+		});
+	}
+
 	// ------------------------------------------------------------------ datapack settings (KubeJS)
 	// These change global settings, so each one sets, checks and resets within one call (the server thread).
 

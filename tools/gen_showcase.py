@@ -10,6 +10,8 @@ Rows (every wheel turns around the Z axis in the plane z = row, its output goes 
   z = 48  two custom wheels on Water Wheel Bearings: a 5x5 spruce wheel and a 7x7 dark oak wheel
   z = 80  custom bearing wheels from the smallest (one block) to odd shapes, thick (glued) and long drums
   z = 120 the largest custom wheel the default config allows: reach 15, a 31x31 wheel
+  z = 170 wheels built to the shape rules (70% of the outer edge, enough spokes), and two that break them
+          (also in millrace_showcase:rules)
 The custom rows are also in their own function, millrace_showcase:extreme, to add them to a built world.
 Each wheel sits over a channel of water along the bottom edge of its water ring, with a waterfall down its east
 side fed by a source at the top corner, so it turns as soon as it is built.
@@ -173,7 +175,50 @@ def spoked(reach, spokes, hub, spoke, rim, paddle=None, rim_r=None, paddle_every
     return connected({c: b for c, b in cells.items() if max(abs(c[0]), abs(c[1])) <= reach})
 
 
-def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood"):
+# ---------------------------------------------------------------- shape rules (mirror of bearing/WheelShape.java)
+
+def _rays(radius):
+    return max(16, round(4 * math.pi * radius))
+
+
+def rim_fill(cells, reach):
+    if reach < 1:
+        return 1.0
+    n, hit = _rays(reach), 0
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        c, s = math.cos(a), math.sin(a)
+        t = reach - 0.5
+        while t <= reach + 0.5 + 1e-9:
+            if (round(t * c), round(t * s)) in cells:
+                hit += 1
+                break
+            t += 0.05
+    return hit / n
+
+
+def spoke_count(layers, reach):
+    cells = set().union(*layers)
+    m = max(1.0, reach / 2)
+    n = _rays(m)
+    cov = [(round(m * math.cos(2 * math.pi * (k + 0.5) / n)), round(m * math.sin(2 * math.pi * (k + 0.5) / n))) in cells
+           for k in range(n)]
+    if all(cov):
+        return 99
+    return sum(1 for k in range(n) if cov[k] and not cov[k - 1])
+
+
+def shape_ok(layers, reach):
+    """(passes, rim fill, spokes, spokes needed) with the default rules: 70% edge, 3 spokes + 1 per 4 reach."""
+    if reach < 2:
+        return True, 1.0, 99, 0
+    fill = sum(rim_fill(l, reach) for l in layers) / len(layers)
+    spokes = spoke_count(layers, reach)
+    need = 3 + reach // 4
+    return fill + 1e-4 >= 0.7 and spokes >= need, fill, spokes, need
+
+
+def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood", expect=True):
     """A wheel of `cells` ({(u, v): block}) on a Water Wheel Bearing facing south, `depth` layers deep (layers after
     the first are `back_cells`, or the same, and are held on with one Super Glue box). Water: a channel under all
     layers and a waterfall down the east side. A one-layer wheel's waterfall is fed from a basin behind it; a deeper
@@ -181,6 +226,12 @@ def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="w
     and spills down the front layer too (no solid block touches the front layer, which assembles without glue)."""
     reach = max(max(abs(u), abs(v)) for u, v in cells)
     ring = reach + 1
+    layers = [set(cells)] + [set(back_cells if back_cells is not None else cells)] * (depth - 1)
+    ok, fill, spokes, need = shape_ok(layers, reach)
+    print("  %-28s reach %2d  edge %3.0f%%  spokes %-5s %s" % (" ".join(label)[:28], reach, fill * 100,
+          "solid" if spokes == 99 else spokes, "turns" if ok else "TOO SPARSE / FEW SPOKES"))
+    if expect is not None:
+        assert ok == expect, (label, fill, spokes, need)
     cy = GROUND + ring
     x0, x1 = cx - ring - 1, cx + ring + 1
     zl = z + depth - 1
@@ -241,7 +292,8 @@ def extreme(out):
     for c in list(star):
         if max(abs(c[0]), abs(c[1])) >= 6:
             star[c] = "minecraft:cyan_stained_glass"
-    waters.append(custom_wheel(out, 26, 80, star, ["Star", "13x13 spokes", "glass tips"]))
+    waters.append(custom_wheel(out, 26, 80, star, ["Too sparse:", "only 23% of the", "edge reaches", "the water"],
+                               expect=False))
     # a rainbow disc
     rainbow = disc(6, [(6, "minecraft:red_wool"), (5, "minecraft:orange_wool"), (4, "minecraft:yellow_wool"),
                        (3, "minecraft:lime_wool"), (2, "minecraft:light_blue_wool"), (1, "minecraft:blue_wool"),
@@ -261,6 +313,56 @@ def extreme(out):
                    "minecraft:dark_oak_planks", "minecraft:spruce_planks", paddle_every=2)
     waters.append(custom_wheel(out, 30, 120, giant, ["Largest", "31x31 (reach 15)", "Industrial iron", "bearing"],
                                material="industrial_iron"))
+    for w in waters:
+        w()
+
+
+def rules_row(out):
+    """z = 170: designs that pass the shape rules (edge 70%+, enough spokes), and two that do not."""
+    waters = []
+    x = 0
+    def place(cells, label, **kw):
+        nonlocal x
+        reach = max(max(abs(u), abs(v)) for u, v in cells)
+        x += reach + 2
+        waters.append(custom_wheel(out, x, 170, cells, label, **kw))
+        x += reach + 6
+
+    classic = spoked(5, 6, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]", "minecraft:oak_planks",
+                     "minecraft:oak_slab[type=double]")
+    place(classic, ["Classic", "11x11, 6 spokes", "paddle rim"])
+    four = spoked(4, 4, "minecraft:stripped_spruce_log[axis=z]", "minecraft:spruce_log[axis=z]", "minecraft:spruce_planks",
+                  "minecraft:spruce_planks")
+    place(four, ["Fewest spokes", "9x9 needs 4", "and has 4"])
+    lattice = {}
+    for u in range(-5, 6):
+        for v in range(-5, 6):
+            m = max(abs(u), abs(v))
+            if m == 5 or m == 4 or (abs(u) == abs(v)) or u == 0 or v == 0:
+                lattice[(u, v)] = ("minecraft:copper_block" if m >= 4 else "minecraft:cut_copper")
+    lattice[(0, 0)] = "minecraft:chiseled_copper"
+    place(connected(lattice), ["Lattice", "11x11 square", "copper"], material="copper")
+    rose = disc(6, [(6, "minecraft:white_stained_glass"), (5, "minecraft:light_blue_stained_glass"),
+                    (4, "minecraft:blue_stained_glass"), (3, "minecraft:purple_stained_glass"),
+                    (2, "minecraft:magenta_stained_glass"), (1, "minecraft:pink_stained_glass"),
+                    (0, "minecraft:gold_block")])
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        for i in range(2, 13):
+            r = i / 2
+            rose[(round(r * math.cos(a)), round(r * math.sin(a)))] = "minecraft:gold_block"
+    place(rose, ["Rose window", "13x13 glass disc", "gold tracery"], material="brass")
+    paddles = spoked(7, 8, "minecraft:stripped_jungle_log[axis=z]", "minecraft:jungle_log[axis=z]",
+                     "minecraft:jungle_planks", "minecraft:jungle_planks")
+    place(paddles, ["Paddle wheel", "15x15, 8 spokes", "paddle on every", "slot"], material="andesite")
+    drum_end = spoked(3, 6, "minecraft:stripped_birch_log[axis=z]", "minecraft:birch_log[axis=z]",
+                      "minecraft:birch_planks", "minecraft:birch_planks")
+    drum_mid = {c: "minecraft:birch_planks" for c, b in drum_end.items() if max(abs(c[0]), abs(c[1])) >= 2}
+    drum_mid[(0, 0)] = "minecraft:stripped_birch_log[axis=z]"
+    place(drum_end, ["Slatted drum", "7x7, 5 deep", "rim on every layer"], depth=5, back_cells=drum_mid)
+    lolly = {c: b for c, b in spoked(4, 1, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]",
+                                     "minecraft:oak_planks", "minecraft:oak_planks").items()}
+    place(lolly, ["Too few spokes:", "a rim on one", "spoke does", "not turn"], expect=False)
     for w in waters:
         w()
 
@@ -295,11 +397,17 @@ def main():
         add_water(out, cx, z, ring)
     ext = []
     extreme(ext)
+    rules = []
+    rules_row(rules)
+    rules.append('tellraw @a {"text":"Shape rules row built (z = 170). Right-click each bearing with an empty hand.","color":"aqua"}')
+    ext += rules
     ext.append('tellraw @a {"text":"Custom wheels built. Right-click each bearing with an empty hand.","color":"aqua"}')
     out += ext
     out.append('tellraw @a {"text":"Millrace showcase built.","color":"aqua"}')
     with open(os.path.join(fn, "build.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(out) + "\n")
+    with open(os.path.join(fn, "rules.mcfunction"), "w", newline="\n") as f:
+        f.write("\n".join(rules) + "\n")
     with open(os.path.join(fn, "extreme.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(ext) + "\n")
     print(len(out), "commands,", len(ext), "in extreme")

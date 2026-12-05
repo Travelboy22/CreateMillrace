@@ -2,6 +2,9 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="MIT"
 
+[[mixins]]
+config="createmillrace.mixins.json"
+
 [[mods]]
 modId="createmillrace"
 version="${mod_version}"

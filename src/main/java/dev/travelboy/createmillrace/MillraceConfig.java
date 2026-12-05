@@ -25,6 +25,10 @@ public final class MillraceConfig {
 	public static final ModConfigSpec.DoubleValue BEARING_BASE_STRESS;
 	public static final ModConfigSpec.DoubleValue BEARING_SPEED_FACTOR;
 	public static final ModConfigSpec.BooleanValue BEARING_GLUELESS;
+	public static final ModConfigSpec.DoubleValue BEARING_MIN_RIM_FILL;
+	public static final ModConfigSpec.IntValue BEARING_MIN_SPOKES;
+	public static final ModConfigSpec.IntValue BEARING_SPOKE_PER_REACH;
+	public static final ModConfigSpec.IntValue BEARING_RULES_FROM_REACH;
 
 	public static final ModConfigSpec.IntValue WATER_CHECK_INTERVAL;
 
@@ -65,6 +69,16 @@ public final class MillraceConfig {
 		BEARING_GLUELESS = b.comment("Blocks touching each other in the bearing's front layer join the wheel without super glue",
 			"(deeper layers still need glue or chassis, so the channel walls are not picked up)")
 			.define("gluelessFrontLayer", true);
+		BEARING_MIN_RIM_FILL = b.comment("Share of the wheel's outer edge (all the way round, averaged over its layers) that must reach",
+			"out to the water ring. 0 turns the rule off")
+			.defineInRange("minRimFill", 0.7, 0.0, 1.0);
+		BEARING_MIN_SPOKES = b.comment("Fewest separate spokes joining the rim to the hub, counted halfway out (a solid disc always passes)")
+			.defineInRange("minSpokes", 3, 0, 64);
+		BEARING_SPOKE_PER_REACH = b.comment("One more spoke is needed for every this many blocks of reach (0: never more than minSpokes)")
+			.defineInRange("spokePerReach", 4, 0, 64);
+		BEARING_RULES_FROM_REACH = b.comment("The rim and spoke rules apply to wheels that reach at least this far from the axis",
+			"(2: the one-block and 3x3 wheels are not checked)")
+			.defineInRange("shapeRulesFromReach", 2, 0, 64);
 		b.pop();
 
 		b.push("general");
@@ -131,6 +145,22 @@ public final class MillraceConfig {
 
 	public static int bearingMaxDepth() {
 		return (int) MillraceSettings.number(get(BEARING_MAX_DEPTH, 32), "bearing", "max_depth");
+	}
+
+	public static double bearingMinRimFill() {
+		return MillraceSettings.number(get(BEARING_MIN_RIM_FILL, 0.7), "bearing", "min_rim_fill");
+	}
+
+	public static int bearingMinSpokes() {
+		return (int) MillraceSettings.number(get(BEARING_MIN_SPOKES, 3), "bearing", "min_spokes");
+	}
+
+	public static int bearingSpokePerReach() {
+		return (int) MillraceSettings.number(get(BEARING_SPOKE_PER_REACH, 4), "bearing", "spoke_per_reach");
+	}
+
+	public static int bearingShapeRulesFromReach() {
+		return (int) MillraceSettings.number(get(BEARING_RULES_FROM_REACH, 2), "bearing", "shape_rules_from_reach");
 	}
 
 	public static boolean glueless() {
