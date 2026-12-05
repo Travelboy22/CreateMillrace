@@ -10,9 +10,18 @@ import net.minecraftforge.common.ForgeConfigSpec;
  */
 public final class MillraceConfig {
 	public static final ForgeConfigSpec SPEC;
+	/** Client config (each player's own): looks only. */
+	public static final ForgeConfigSpec CLIENT_SPEC;
+	public static final ForgeConfigSpec.DoubleValue CLIENT_RENDER_INSET;
 
 	public static final ForgeConfigSpec.DoubleValue[] WHEEL_SPEED = new ForgeConfigSpec.DoubleValue[WheelSize.values().length];
 	public static final ForgeConfigSpec.IntValue[] WHEEL_STRESS = new ForgeConfigSpec.IntValue[WheelSize.values().length];
+	public static final ForgeConfigSpec.IntValue[] WHEEL_UPGRADE_COST = new ForgeConfigSpec.IntValue[WheelSize.values().length];
+	public static final ForgeConfigSpec.IntValue BEARING_UPGRADE_COST;
+
+	public static final ForgeConfigSpec.DoubleValue SPIN_WATER_FRACTION;
+	public static final ForgeConfigSpec.BooleanValue SPIN_BOTH_SIDES_CANCEL;
+	public static final ForgeConfigSpec.BooleanValue SPIN_SIDE_NEEDS_MOVING;
 
 	public static final ForgeConfigSpec.DoubleValue GLOBAL_SPEED;
 	public static final ForgeConfigSpec.DoubleValue GLOBAL_STRESS;
@@ -46,8 +55,20 @@ public final class MillraceConfig {
 				.defineInRange("speed", size.defaultSpeed(), 0.1, 256.0);
 			WHEEL_STRESS[size.ordinal()] = b.comment("Stress capacity in SU at full speed")
 				.defineInRange("stress", size.defaultStress(), 0, 1_000_000);
+			WHEEL_UPGRADE_COST[size.ordinal()] = b.comment("A material upgrade costs this many times the material's count")
+				.defineInRange("upgradeCost", size.upgradeCostFactor(), 0, 64);
 			b.pop();
 		}
+		b.pop();
+
+		b.comment("The spin rule, for big wheels and bearing wheels alike: water under the wheel and moving water down one side.")
+			.push("spin");
+		SPIN_WATER_FRACTION = b.comment("Share of the cells along the bottom edge, and along one side edge, that must hold water")
+			.defineInRange("waterFraction", 0.5, 0.01, 1.0);
+		SPIN_BOTH_SIDES_CANCEL = b.comment("Moving water down both sides cancels out and stops the wheel")
+			.define("bothSidesCancel", true);
+		SPIN_SIDE_NEEDS_MOVING = b.comment("The side water must be moving (flowing or falling); false lets source blocks count too")
+			.define("sideNeedsMovingWater", true);
 		b.pop();
 
 		b.comment("Water Wheel Bearing. A wheel whose blocks reach N blocks from the axis needs water in ring N+1,",
@@ -68,6 +89,8 @@ public final class MillraceConfig {
 			.defineInRange("baseStress", 512.0, 0.0, 1_000_000.0);
 		BEARING_SPEED_FACTOR = b.comment("RPM times the ring distance (Create's wheels: 8, so a ring 2 out turns at 4 RPM)")
 			.defineInRange("speedFactor", 8.0, 0.01, 1024.0);
+		BEARING_UPGRADE_COST = b.comment("A material upgrade on a bearing costs this many times the material's count")
+			.defineInRange("upgradeCost", 1, 0, 64);
 		BEARING_GLUELESS = b.comment("Blocks touching each other in the bearing's front layer join the wheel without super glue",
 			"(deeper layers still need glue or chassis, so the channel walls are not picked up)")
 			.define("gluelessFrontLayer", true);
@@ -95,6 +118,16 @@ public final class MillraceConfig {
 		b.pop();
 
 		SPEC = b.build();
+
+		ForgeConfigSpec.Builder c = new ForgeConfigSpec.Builder();
+		CLIENT_RENDER_INSET = c.comment("How far (in blocks) a turning bearing wheel is drawn inside its outer faces, so the water",
+			"beside and through it draws over it instead of flickering. 0 turns it off")
+			.defineInRange("wheelRenderInset", 0.02, 0.0, 0.25);
+		CLIENT_SPEC = c.build();
+	}
+
+	public static float renderInset() {
+		return CLIENT_SPEC.isLoaded() ? CLIENT_RENDER_INSET.get().floatValue() : 0.02f;
 	}
 
 	private MillraceConfig() {}
@@ -176,6 +209,27 @@ public final class MillraceConfig {
 
 	public static int bearingWaterInsetPerReach() {
 		return (int) MillraceSettings.number(get(BEARING_WATER_INSET_PER_REACH, 6), "bearing", "water_inset_per_reach");
+	}
+
+	/** Material items a big wheel's upgrade costs, as a multiple of the material's count. */
+	public static int upgradeCost(WheelSize size) {
+		return (int) MillraceSettings.number(get(WHEEL_UPGRADE_COST[size.ordinal()], size.upgradeCostFactor()), "wheels", key(size), "upgrade_cost");
+	}
+
+	public static int bearingUpgradeCost() {
+		return (int) MillraceSettings.number(get(BEARING_UPGRADE_COST, 1), "bearing", "upgrade_cost");
+	}
+
+	public static double spinWaterFraction() {
+		return MillraceSettings.number(get(SPIN_WATER_FRACTION, 0.5), "spin", "water_fraction");
+	}
+
+	public static boolean spinBothSidesCancel() {
+		return MillraceSettings.bool(!SPEC.isLoaded() || SPIN_BOTH_SIDES_CANCEL.get(), "spin", "both_sides_cancel");
+	}
+
+	public static boolean spinSideNeedsMovingWater() {
+		return MillraceSettings.bool(!SPEC.isLoaded() || SPIN_SIDE_NEEDS_MOVING.get(), "spin", "side_needs_moving_water");
 	}
 
 	public static boolean glueless() {

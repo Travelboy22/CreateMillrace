@@ -36,6 +36,7 @@ public class CreateMillrace {
 		dev.travelboy.createmillrace.book.BookRegistry.register(modBus);
 
 		ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, MillraceConfig.SPEC);
+		ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, MillraceConfig.CLIENT_SPEC);
 
 		modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
 			WheelAttachment.register();

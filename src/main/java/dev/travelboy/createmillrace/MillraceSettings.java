@@ -28,6 +28,8 @@ public final class MillraceSettings extends SimpleJsonResourceReloadListener {
 	public static final String DIRECTORY = "millrace/settings";
 
 	private static volatile JsonObject current = new JsonObject();
+	/** Overrides set by scripts (MillraceAPI.setting); checked before the datapack ones, cleared on script reload. */
+	private static volatile JsonObject script = new JsonObject();
 
 	public MillraceSettings() {
 		super(new com.google.gson.Gson(), DIRECTORY);
@@ -61,8 +63,30 @@ public final class MillraceSettings extends SimpleJsonResourceReloadListener {
 		});
 	}
 
+	/** Sets one value by path in the script layer. */
+	public static synchronized void setScript(String[] path, JsonElement value) {
+		JsonObject copy = script.deepCopy();
+		JsonObject o = copy;
+		for (int i = 0; i < path.length - 1; i++) {
+			if (!o.has(path[i]) || !o.get(path[i]).isJsonObject())
+				o.add(path[i], new JsonObject());
+			o = o.getAsJsonObject(path[i]);
+		}
+		o.add(path[path.length - 1], value);
+		script = copy;
+	}
+
+	public static void clearScript() {
+		script = new JsonObject();
+	}
+
 	private static JsonElement find(String... path) {
-		JsonElement e = current;
+		JsonElement fromScript = find(script, path);
+		return fromScript != null ? fromScript : find(current, path);
+	}
+
+	private static JsonElement find(JsonObject root, String... path) {
+		JsonElement e = root;
 		for (String key : path) {
 			if (e == null || !e.isJsonObject())
 				return null;

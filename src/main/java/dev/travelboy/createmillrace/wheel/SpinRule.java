@@ -93,7 +93,8 @@ public final class SpinRule {
 		Direction across = across(axis);
 		Direction along = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
 		int cells = (halfWidth * 2 + 1) * (depthMax - depthMin + 1);
-		int needed = (cells + 1) / 2;
+		// half the cells by default (rounded up), set by the spin.waterFraction config
+		int needed = Math.max(1, (int) Math.ceil(cells * dev.travelboy.createmillrace.MillraceConfig.spinWaterFraction() - 1e-9));
 
 		int bottom = 0;
 		for (int u = -halfWidth; u <= halfWidth; u++) {
@@ -115,6 +116,8 @@ public final class SpinRule {
 		boolean posOk = pos >= needed, negOk = neg >= needed;
 		if (bottom >= needed && posOk != negOk)
 			direction = sideDirection(axis, posOk ? 1 : -1);
+		else if (bottom >= needed && posOk && !dev.travelboy.createmillrace.MillraceConfig.spinBothSidesCancel() && pos != neg)
+			direction = sideDirection(axis, pos > neg ? 1 : -1); // both sides wet, cancelling off: the wetter side wins
 		return new Result(direction, bottom, pos, neg, needed, cells);
 	}
 
@@ -125,7 +128,8 @@ public final class SpinRule {
 			for (int d = depthMin; d <= depthMax; d++) {
 				for (int k = 0; k <= inset; k++) {
 					BlockPos p = centre.relative(across, side * (ring - k)).above(v).relative(along, d);
-					if (isMoving(level.getFluidState(p))) {
+					if (dev.travelboy.createmillrace.MillraceConfig.spinSideNeedsMovingWater() ? isMoving(level.getFluidState(p))
+						: isDriving(level.getFluidState(p))) {
 						count++;
 						break;
 					}

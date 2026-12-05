@@ -29,6 +29,7 @@
   "createmillrace.goggles.spokes_solid": "solid",
   "createmillrace.goggles.too_sparse": "Too sparse: at least %s%% of the outer edge must reach the water",
   "createmillrace.goggles.too_few_spokes": "Too few spokes: the rim needs at least %s spokes to the hub",
+  "createmillrace.goggles.not_allowed": "This wheel shape isn't allowed here",
   "material.createmillrace.wood": "Wood",
   "material.createmillrace.andesite": "Andesite",
   "material.createmillrace.copper": "Copper",
