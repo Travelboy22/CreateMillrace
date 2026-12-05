@@ -175,10 +175,81 @@ def spoked(reach, spokes, hub, spoke, rim, paddle=None, rim_r=None, paddle_every
     return connected({c: b for c, b in cells.items() if max(abs(c[0]), abs(c[1])) <= reach})
 
 
+def ring_cells(r0, r1):
+    """Every cell whose centre is from r0 - 0.5 to under r1 + 0.5 from the axle: a clean circle band, whole
+    rings of the usual Minecraft circle stacked, so neighbours touch through faces."""
+    return {(u, v) for u in range(-r1 - 1, r1 + 2) for v in range(-r1 - 1, r1 + 2)
+            if r0 - 0.5 <= math.hypot(u, v) < r1 + 0.5}
+
+
+def ray_cells(angle, r0, r1, width=1):
+    """A straight radial line from r0 to r1, kept joined through faces; width 2 adds the cells beside it."""
+    cells, prev = set(), None
+    steps = int((r1 - r0) * 8) + 1
+    for i in range(steps + 1):
+        r = r0 + (r1 - r0) * i / steps
+        for w in range(width):
+            t = (w - (width - 1) / 2) * 0.9
+            c = (round(r * math.cos(angle) - t * math.sin(angle)), round(r * math.sin(angle) + t * math.cos(angle)))
+            cells.add(c)
+        c = (round(r * math.cos(angle)), round(r * math.sin(angle)))
+        if prev and c[0] != prev[0] and c[1] != prev[1]:
+            cells.add((c[0], prev[1]))
+        prev = c
+    return {c for c in cells if math.hypot(*c) < r1 + 0.5}
+
+
+def round_wheel(reach, spokes, hub, spoke, rim, paddle, rim_rings=1, paddles=0, paddle_width=2, hub_r=0):
+    """A wheel drawn from clean circles: a hub disc, straight spokes, a rim band `rim_rings` thick ending one block
+    inside `reach`, and `paddles` evenly spaced paddles reaching out to `reach` (0: the rim goes all the way out)."""
+    rim_out = reach - 1 if paddles else reach
+    cells = {}
+    for c in ring_cells(0, hub_r):
+        cells[c] = hub
+    for k in range(spokes):
+        for c in ray_cells(2 * math.pi * k / spokes, hub_r, rim_out - rim_rings + 1):
+            cells.setdefault(c, spoke)
+    for c in ring_cells(rim_out - rim_rings + 1, rim_out):
+        cells[c] = rim
+    for k in range(paddles):
+        a = 2 * math.pi * (k + 0.5) / paddles
+        for c in ray_cells(a, rim_out, reach, paddle_width):
+            if round(math.hypot(*c)) <= reach:
+                cells.setdefault(c, paddle)
+    cells[(0, 0)] = hub
+    return connected(cells)
+
+
+def preview(path, designs):
+    """Top-down PNG of designs (name, cells) side by side, one pixel block per cell, for checking the circles."""
+    from PIL import Image, ImageDraw
+    import zlib
+    k = 12
+    size = max(2 * wheel_reach(c) + 3 for _, c in designs)
+    img = Image.new("RGB", (len(designs) * size * k, size * k + 16), (40, 40, 40))
+    d = ImageDraw.Draw(img)
+    for i, (name, cells) in enumerate(designs):
+        ox = i * size * k + size * k // 2
+        oy = size * k // 2
+        R = wheel_reach(cells)
+        d.ellipse([ox - (R + 0.5) * k, oy - (R + 0.5) * k, ox + (R + 0.5) * k, oy + (R + 0.5) * k], outline=(80, 80, 160))
+        for (u, v), b in cells.items():
+            h = zlib.crc32(b.encode())
+            col = (90 + h % 150, 60 + (h >> 8) % 150, 40 + (h >> 16) % 120)
+            d.rectangle([ox + (u - 0.5) * k, oy - (v + 0.5) * k, ox + (u + 0.5) * k - 1, oy - (v - 0.5) * k - 1], fill=col)
+        d.text((i * size * k + 4, size * k + 2), name, fill=(230, 230, 230))
+    img.save(path)
+
+
 # ---------------------------------------------------------------- shape rules (mirror of bearing/WheelShape.java)
 
+def jround(x):
+    """Java's Math.round (halves go up), so the checks here match the mod's exactly."""
+    return math.floor(x + 0.5)
+
+
 def _rays(radius):
-    return max(16, round(4 * math.pi * radius))
+    return max(16, jround(4 * math.pi * radius))
 
 
 def rim_fill(cells, reach):
@@ -190,22 +261,62 @@ def rim_fill(cells, reach):
         c, s = math.cos(a), math.sin(a)
         t = reach - 0.5
         while t <= reach + 0.5 + 1e-9:
-            if (round(t * c), round(t * s)) in cells:
+            if (jround(t * c), jround(t * s)) in cells:
                 hit += 1
                 break
             t += 0.05
     return hit / n
 
 
-def spoke_count(layers, reach):
-    cells = set().union(*layers)
-    m = max(1.0, reach / 2)
+def circle_cover(cells, m):
     n = _rays(m)
-    cov = [(round(m * math.cos(2 * math.pi * (k + 0.5) / n)), round(m * math.sin(2 * math.pi * (k + 0.5) / n))) in cells
-           for k in range(n)]
-    if all(cov):
+    return sum((jround(m * math.cos(2 * math.pi * (k + 0.5) / n)), jround(m * math.sin(2 * math.pi * (k + 0.5) / n)))
+               in cells for k in range(n)) / n
+
+
+def spoke_count(layers, reach):
+    """Spokes: the separate groups of blocks (touching through faces) between 40% of the way out and the rim that
+    run from near the inner edge of that band out to the rim; the rim starts at the first circle from halfway out that is 90% filled. 99 (solid) when every
+    circle from halfway out is 90% filled, or the wheel is filled right up to its rim."""
+    cells = set().union(*layers)
+    radii = [reach * 0.5 + 0.5 * i for i in range(int(reach) + 2) if reach * 0.5 + 0.5 * i <= reach + 1e-9]
+    full = [m for m in radii if circle_cover(cells, m) >= 0.9]
+    if len(full) == len(radii):
         return 99
-    return sum(1 for k in range(n) if cov[k] and not cov[k - 1])
+    rim = full[0] if full else reach + 0.5
+    lo = max(1.0, reach * 0.4)
+    band = {c for c in cells if lo <= math.hypot(*c) <= rim - 0.5}
+    if rim - 0.5 < lo:
+        return 99
+    seen, count = set(), 0
+    for start in band:
+        if start in seen:
+            continue
+        stack, comp = [start], []
+        seen.add(start)
+        while stack:
+            c = stack.pop()
+            comp.append(c)
+            for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb = (c[0] + du, c[1] + dv)
+                if nb in band and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        ds = [math.hypot(*c) for c in comp]
+        if max(ds) >= rim - 1.5 and min(ds) <= lo + 1.5:  # runs from near the hub out to the rim
+            count += 1
+    return count
+
+
+def wheel_reach(cells):
+    """A wheel's size is its farthest block from the axle as the crow flies, rounded: a square's corners count."""
+    return jround(max(math.hypot(u, v) for u, v in cells))
+
+
+def water_inset(reach):
+    """How many cells inside the water ring the water may also be: 1 + 1 per 6 blocks of reach, at most 3, and
+    never closer to the axle than the block next to the hub."""
+    return max(0, min(3, 1 + reach // 6, reach - 1))
 
 
 def shape_ok(layers, reach):
@@ -218,13 +329,13 @@ def shape_ok(layers, reach):
     return fill + 1e-4 >= 0.7 and spokes >= need, fill, spokes, need
 
 
-def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood", expect=True):
+def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood", expect=True, water_in=0):
     """A wheel of `cells` ({(u, v): block}) on a Water Wheel Bearing facing south, `depth` layers deep (layers after
     the first are `back_cells`, or the same, and are held on with one Super Glue box). Water: a channel under all
     layers and a waterfall down the east side. A one-layer wheel's waterfall is fed from a basin behind it; a deeper
     wheel needs its waterfall across every layer, so a trough of sources runs above the side over the glued layers
     and spills down the front layer too (no solid block touches the front layer, which assembles without glue)."""
-    reach = max(max(abs(u), abs(v)) for u, v in cells)
+    reach = wheel_reach(set(cells) | set(back_cells or {}))
     ring = reach + 1
     layers = [set(cells)] + [set(back_cells if back_cells is not None else cells)] * (depth - 1)
     ok, fill, spokes, need = shape_ok(layers, reach)
@@ -240,7 +351,8 @@ def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="w
     out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x0, GROUND, z, x0, GROUND, zl))
     out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x1, GROUND, z, x1, GROUND, zl))
     top = cy + ring
-    fx = cx + ring
+    fx = cx + ring - water_in  # the waterfall may run up to water_inset(reach) cells inside the ring
+    assert water_in <= water_inset(reach), (label, water_in, water_inset(reach))
     if depth == 1:
         # basin behind the wheel: source at (fx, top, zl + 1), walled on three sides and below
         out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (fx, GROUND + 1, zl + 1, fx, top - 1, zl + 1))
@@ -286,54 +398,39 @@ def extreme(out):
     cross = {(0, 0): "minecraft:stripped_oak_log[axis=z]", (1, 0): "minecraft:oak_planks",
              (-1, 0): "minecraft:oak_planks", (0, 1): "minecraft:oak_planks", (0, -1): "minecraft:oak_planks"}
     waters.append(custom_wheel(out, 8, 80, cross, ["Compact", "3x3 cross"]))
-    # a star: six long spokes and nothing else
-    star = spoked(7, 6, "minecraft:polished_andesite", "minecraft:polished_andesite", "minecraft:air", rim_r=7)
-    star = connected({c: b for c, b in star.items() if b != "minecraft:air"})
-    for c in list(star):
-        if max(abs(c[0]), abs(c[1])) >= 6:
-            star[c] = "minecraft:cyan_stained_glass"
-    waters.append(custom_wheel(out, 26, 80, star, ["Too sparse:", "only 23% of the", "edge reaches", "the water"],
-                               expect=False))
+    # a star: six long spokes and nothing else (breaks the outer edge rule)
+    star = {}
+    for k in range(6):
+        for c in ray_cells(2 * math.pi * k / 6, 0, 7):
+            star[c] = "minecraft:cyan_stained_glass" if math.hypot(*c) >= 6 else "minecraft:polished_andesite"
+    star = connected(star)
+    fill = rim_fill(set(star), wheel_reach(star))
+    waters.append(custom_wheel(out, 26, 80, star, ["Too sparse:", "only %d%% of the" % round(fill * 100), "edge reaches",
+                                                    "the water"], expect=False))
     # a rainbow disc
     rainbow = disc(6, [(6, "minecraft:red_wool"), (5, "minecraft:orange_wool"), (4, "minecraft:yellow_wool"),
                        (3, "minecraft:lime_wool"), (2, "minecraft:light_blue_wool"), (1, "minecraft:blue_wool"),
                        (0, "minecraft:purple_wool")])
     waters.append(custom_wheel(out, 48, 80, rainbow, ["Rainbow", "13x13 disc"], material="andesite"))
-    # thick: a 9x9 spoked wheel three layers deep (glued), brass bearing
-    thick = spoked(4, 8, "minecraft:stripped_birch_log[axis=z]", "minecraft:birch_planks", "minecraft:birch_planks",
-                   "minecraft:birch_slab[type=double]")
+    # thick: a 9x9 paddle wheel three layers deep (glued), brass bearing
+    thick = round_wheel(4, 6, "minecraft:stripped_birch_log[axis=z]", "minecraft:birch_log[axis=z]",
+                        "minecraft:birch_planks", "minecraft:birch_slab[type=double]", paddles=16, paddle_width=1)
     waters.append(custom_wheel(out, 68, 80, thick, ["Thick", "9x9, 3 deep", "Brass bearing"], depth=3,
                                material="brass"))
-    # long: a 5x5 paddle drum nine layers deep
-    drum = spoked(2, 4, "minecraft:stripped_spruce_log[axis=z]", "minecraft:spruce_planks", "minecraft:spruce_planks",
-                  "minecraft:spruce_planks", rim_r=1)
+    # long: a round 5x5 drum nine layers deep
+    drum = disc(2, [(2, "minecraft:spruce_planks"), (0, "minecraft:stripped_spruce_log[axis=z]")])
     waters.append(custom_wheel(out, 86, 80, drum, ["Long drum", "5x5, 9 deep"], depth=9))
-    # the largest the default config allows: reach 15 (31x31), industrial iron bearing
-    giant = spoked(15, 12, "minecraft:stripped_dark_oak_log[axis=z]", "minecraft:dark_oak_log[axis=z]",
-                   "minecraft:dark_oak_planks", "minecraft:spruce_planks", paddle_every=2)
-    waters.append(custom_wheel(out, 30, 120, giant, ["Largest", "31x31 (reach 15)", "Industrial iron", "bearing"],
-                               material="industrial_iron"))
+    # the largest the default config allows: reach 15 (31x31), clean circles, water running 3 cells into it
+    giant = round_wheel(15, 12, "minecraft:stripped_dark_oak_log[axis=z]", "minecraft:dark_oak_log[axis=z]",
+                        "minecraft:dark_oak_planks", "minecraft:stripped_dark_oak_wood", rim_rings=2, paddles=32,
+                        paddle_width=1, hub_r=2)
+    waters.append(custom_wheel(out, 30, 120, giant, ["Largest", "31x31 (reach 15)", "water runs 3", "blocks into it"],
+                               material="industrial_iron", water_in=3))
     for w in waters:
         w()
 
 
-def rules_row(out):
-    """z = 170: designs that pass the shape rules (edge 70%+, enough spokes), and two that do not."""
-    waters = []
-    x = 0
-    def place(cells, label, **kw):
-        nonlocal x
-        reach = max(max(abs(u), abs(v)) for u, v in cells)
-        x += reach + 2
-        waters.append(custom_wheel(out, x, 170, cells, label, **kw))
-        x += reach + 6
-
-    classic = spoked(5, 6, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]", "minecraft:oak_planks",
-                     "minecraft:oak_slab[type=double]")
-    place(classic, ["Classic", "11x11, 6 spokes", "paddle rim"])
-    four = spoked(4, 4, "minecraft:stripped_spruce_log[axis=z]", "minecraft:spruce_log[axis=z]", "minecraft:spruce_planks",
-                  "minecraft:spruce_planks")
-    place(four, ["Fewest spokes", "9x9 needs 4", "and has 4"])
+def square_lattice():
     lattice = {}
     for u in range(-5, 6):
         for v in range(-5, 6):
@@ -341,27 +438,52 @@ def rules_row(out):
             if m == 5 or m == 4 or (abs(u) == abs(v)) or u == 0 or v == 0:
                 lattice[(u, v)] = ("minecraft:copper_block" if m >= 4 else "minecraft:cut_copper")
     lattice[(0, 0)] = "minecraft:chiseled_copper"
-    place(connected(lattice), ["Lattice", "11x11 square", "copper"], material="copper")
+    return connected(lattice)
+
+
+def rules_row(out):
+    """z = 170: designs that pass the shape rules (edge 70%+, enough spokes), and three that do not."""
+    waters = []
+    x = 0
+    def place(cells, label, **kw):
+        nonlocal x
+        reach = wheel_reach(cells)
+        x += reach + 3
+        waters.append(custom_wheel(out, x, 170, cells, label, **kw))
+        x += reach + 6
+
+    classic = round_wheel(5, 6, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]", "minecraft:oak_planks",
+                          "minecraft:oak_slab[type=double]", paddles=16, paddle_width=1)
+    place(classic, ["Classic", "11x11, 6 spokes", "water runs 1", "block into it"], water_in=1)
+    four = round_wheel(4, 4, "minecraft:stripped_spruce_log[axis=z]", "minecraft:spruce_log[axis=z]",
+                       "minecraft:spruce_planks", None)
+    place(four, ["Fewest spokes", "9x9 needs 4", "and has 4"])
+    copper = round_wheel(5, 8, "minecraft:chiseled_copper", "minecraft:cut_copper", "minecraft:copper_block", None,
+                         rim_rings=2)
+    place(copper, ["Copper ring", "11x11"], material="copper")
+    square = square_lattice()
+    fill = rim_fill(set(square), wheel_reach(square))
+    place(square, ["Square: corners", "make it 15x15,", "only %d%% of that" % round(fill * 100), "edge is filled"],
+          material="copper", expect=False)
     rose = disc(6, [(6, "minecraft:white_stained_glass"), (5, "minecraft:light_blue_stained_glass"),
                     (4, "minecraft:blue_stained_glass"), (3, "minecraft:purple_stained_glass"),
                     (2, "minecraft:magenta_stained_glass"), (1, "minecraft:pink_stained_glass"),
                     (0, "minecraft:gold_block")])
     for k in range(8):
-        a = 2 * math.pi * k / 8
-        for i in range(2, 13):
-            r = i / 2
-            rose[(round(r * math.cos(a)), round(r * math.sin(a)))] = "minecraft:gold_block"
+        for c in ray_cells(2 * math.pi * k / 8, 1, 6):
+            rose[c] = "minecraft:gold_block"
     place(rose, ["Rose window", "13x13 glass disc", "gold tracery"], material="brass")
-    paddles = spoked(7, 8, "minecraft:stripped_jungle_log[axis=z]", "minecraft:jungle_log[axis=z]",
-                     "minecraft:jungle_planks", "minecraft:jungle_planks")
-    place(paddles, ["Paddle wheel", "15x15, 8 spokes", "paddle on every", "slot"], material="andesite")
-    drum_end = spoked(3, 6, "minecraft:stripped_birch_log[axis=z]", "minecraft:birch_log[axis=z]",
-                      "minecraft:birch_planks", "minecraft:birch_planks")
-    drum_mid = {c: "minecraft:birch_planks" for c, b in drum_end.items() if max(abs(c[0]), abs(c[1])) >= 2}
+    paddles = round_wheel(7, 8, "minecraft:stripped_jungle_log[axis=z]", "minecraft:jungle_log[axis=z]",
+                          "minecraft:jungle_planks", "minecraft:jungle_planks", paddles=24, paddle_width=1)
+    place(paddles, ["Paddle wheel", "15x15, 24 paddles", "water runs 2", "blocks into it"], material="andesite",
+          water_in=2)
+    drum_end = round_wheel(3, 6, "minecraft:stripped_birch_log[axis=z]", "minecraft:birch_log[axis=z]",
+                           "minecraft:birch_planks", None)
+    drum_mid = {c: "minecraft:birch_planks" for c in ring_cells(3, 3)}
     drum_mid[(0, 0)] = "minecraft:stripped_birch_log[axis=z]"
     place(drum_end, ["Slatted drum", "7x7, 5 deep", "rim on every layer"], depth=5, back_cells=drum_mid)
-    lolly = {c: b for c, b in spoked(4, 1, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]",
-                                     "minecraft:oak_planks", "minecraft:oak_planks").items()}
+    lolly = round_wheel(4, 1, "minecraft:stripped_oak_log[axis=z]", "minecraft:oak_log[axis=z]",
+                        "minecraft:oak_planks", None)
     place(lolly, ["Too few spokes:", "a rim on one", "spoke does", "not turn"], expect=False)
     for w in waters:
         w()

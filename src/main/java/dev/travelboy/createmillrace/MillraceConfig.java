@@ -29,6 +29,8 @@ public final class MillraceConfig {
 	public static final ModConfigSpec.IntValue BEARING_MIN_SPOKES;
 	public static final ModConfigSpec.IntValue BEARING_SPOKE_PER_REACH;
 	public static final ModConfigSpec.IntValue BEARING_RULES_FROM_REACH;
+	public static final ModConfigSpec.IntValue BEARING_WATER_INSET_MAX;
+	public static final ModConfigSpec.IntValue BEARING_WATER_INSET_PER_REACH;
 
 	public static final ModConfigSpec.IntValue WATER_CHECK_INTERVAL;
 
@@ -79,6 +81,11 @@ public final class MillraceConfig {
 		BEARING_RULES_FROM_REACH = b.comment("The rim and spoke rules apply to wheels that reach at least this far from the axis",
 			"(2: the one-block and 3x3 wheels are not checked)")
 			.defineInRange("shapeRulesFromReach", 2, 0, 64);
+		BEARING_WATER_INSET_MAX = b.comment("Water may also run up to this many cells inside the water ring, through the wheel's outer blocks",
+			"(the cells counted: 1 + reach / waterInsetPerReach, at most this, never next to the hub)")
+			.defineInRange("waterInsetMax", 3, 0, 16);
+		BEARING_WATER_INSET_PER_REACH = b.comment("One more cell of water inside the ring for every this many blocks of reach (0: always 1)")
+			.defineInRange("waterInsetPerReach", 6, 0, 64);
 		b.pop();
 
 		b.push("general");
@@ -161,6 +168,14 @@ public final class MillraceConfig {
 
 	public static int bearingShapeRulesFromReach() {
 		return (int) MillraceSettings.number(get(BEARING_RULES_FROM_REACH, 2), "bearing", "shape_rules_from_reach");
+	}
+
+	public static int bearingWaterInsetMax() {
+		return (int) MillraceSettings.number(get(BEARING_WATER_INSET_MAX, 3), "bearing", "water_inset_max");
+	}
+
+	public static int bearingWaterInsetPerReach() {
+		return (int) MillraceSettings.number(get(BEARING_WATER_INSET_PER_REACH, 6), "bearing", "water_inset_per_reach");
 	}
 
 	public static boolean glueless() {
