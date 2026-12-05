@@ -43,6 +43,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	private int ring;
 	private int depthMin;
 	private int depthMax;
+	/** 0: within the limits, 1: too wide, 2: too deep. Worked out on the server, synced for the goggles. */
+	private int limit;
 	private int checkTimer;
 
 	public WaterWheelBearingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -167,7 +169,9 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	}
 
 	private SpinRule.Result evaluate() {
-		if (!running || ring < 1 || ring - 1 > MillraceConfig.bearingMaxRadius())
+		limit = ring - 1 > MillraceConfig.bearingMaxRadius() ? 1
+			: depthMax - depthMin + 1 > MillraceConfig.bearingMaxDepth() ? 2 : 0;
+		if (!running || ring < 1 || limit != 0)
 			return SpinRule.Result.NONE;
 		Direction facing = getBlockState().getValue(BearingBlock.FACING);
 		BlockPos anchor = worldPosition.relative(facing);
@@ -189,14 +193,12 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		if (level == null || level.isClientSide)
 			return;
 		SpinRule.Result result = evaluate();
-		boolean statsChanged = WheelMaterials.get(material.id())
-			.map(m -> {
-				if (m.stressMultiplier() == material.stressMultiplier() && m.speedMultiplier() == material.speedMultiplier())
-					return false;
-				material = material.withStats(m);
-				return true;
-			})
-			.orElse(false);
+		// the datapack may have changed the material's stats or look since the wheel was upgraded
+		AppliedMaterial refreshed = WheelMaterials.get(material.id()).map(material::withStats).orElse(material);
+		boolean statsChanged = refreshed.stressMultiplier() != material.stressMultiplier()
+			|| refreshed.speedMultiplier() != material.speedMultiplier();
+		boolean lookChanged = !refreshed.sameAs(material);
+		material = refreshed;
 		boolean directionChanged = result.direction() != water.direction();
 		boolean changed = !result.equals(water);
 		water = result;
@@ -204,7 +206,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			dev.travelboy.createmillrace.book.MillraceTrigger.fireNear(level, worldPosition, "bearing_turning");
 		if (directionChanged || statsChanged)
 			updateGeneratedRotation();
-		else if (changed)
+		else if (changed || lookChanged)
 			sendData();
 	}
 
@@ -262,8 +264,12 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		int span = ring * 2 - 1;
 		String size = span + "x" + span + "x" + (depthMax - depthMin + 1);
 		WaterTooltip.add(tooltip, material, water, size, true, getBlockState().getValue(BearingBlock.FACING).getAxis());
-		if (ring - 1 > MillraceConfig.bearingMaxRadius())
+		if (limit == 1)
 			new LangBuilder("createmillrace").translate("goggles.too_large", MillraceConfig.bearingMaxRadius())
+				.style(ChatFormatting.RED)
+				.forGoggles(tooltip, 1);
+		else if (limit == 2)
+			new LangBuilder("createmillrace").translate("goggles.too_deep", MillraceConfig.bearingMaxDepth())
 				.style(ChatFormatting.RED)
 				.forGoggles(tooltip, 1);
 		return true;
@@ -276,6 +282,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		tag.putInt("Ring", ring);
 		tag.putInt("DepthMin", depthMin);
 		tag.putInt("DepthMax", depthMax);
+		tag.putInt("Limit", limit);
 		super.write(tag, registries, clientPacket);
 	}
 
@@ -286,6 +293,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		ring = tag.getInt("Ring");
 		depthMin = tag.getInt("DepthMin");
 		depthMax = tag.getInt("DepthMax");
+		limit = tag.getInt("Limit");
 		super.read(tag, registries, clientPacket);
 	}
 }

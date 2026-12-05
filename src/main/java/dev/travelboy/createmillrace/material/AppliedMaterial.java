@@ -34,8 +34,10 @@ public record AppliedMaterial(ResourceLocation id, Optional<BlockState> planks,
 		return id.equals(other.id) && planks.equals(other.planks) && textures.equals(other.textures);
 	}
 
+	/** This material with the datapack's current stats and look (the clicked planks stay for wood-style materials). */
 	public AppliedMaterial withStats(WheelMaterial material) {
-		return new AppliedMaterial(id, planks, textures, material.stressMultiplier(), material.speedMultiplier());
+		Optional<WheelMaterial.Textures> look = material.retextureFromItem() ? textures : material.textures();
+		return new AppliedMaterial(id, planks, look, material.stressMultiplier(), material.speedMultiplier());
 	}
 
 	public Component displayName() {

@@ -6,6 +6,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * Server config (synced to clients): base speed and stress of every wheel size, the bearing's formula and
  * global multipliers. Per-material multipliers live in datapacks (data/<namespace>/millrace/wheel_materials).
+ * Every value here can also be overridden from a datapack (or KubeJS) through {@link MillraceSettings}.
  */
 public final class MillraceConfig {
 	public static final ModConfigSpec SPEC;
@@ -20,6 +21,9 @@ public final class MillraceConfig {
 	public static final ModConfigSpec.DoubleValue BEARING_LAYER_BONUS;
 	public static final ModConfigSpec.IntValue BEARING_MAX_LAYERS;
 	public static final ModConfigSpec.IntValue BEARING_MAX_RADIUS;
+	public static final ModConfigSpec.IntValue BEARING_MAX_DEPTH;
+	public static final ModConfigSpec.DoubleValue BEARING_BASE_STRESS;
+	public static final ModConfigSpec.DoubleValue BEARING_SPEED_FACTOR;
 	public static final ModConfigSpec.BooleanValue BEARING_GLUELESS;
 
 	public static final ModConfigSpec.IntValue WATER_CHECK_INTERVAL;
@@ -41,8 +45,8 @@ public final class MillraceConfig {
 		b.pop();
 
 		b.comment("Water Wheel Bearing. A wheel whose blocks reach N blocks from the axis needs water in ring N+1,",
-			"like a big wheel of the same size: it turns at 8/(N+1) RPM and gives",
-			"512 * ((N+1)/2)^2 SU * efficiency * (1 + layerBonus * (extra layers)).")
+			"like a big wheel of the same size: it turns at speedFactor/(N+1) RPM and gives",
+			"baseStress * ((N+1)/2)^2 SU * efficiency * (1 + layerBonus * (extra layers)).")
 			.push("bearing");
 		BEARING_EFFICIENCY = b.comment("Fraction of a fixed big wheel's stress that a bearing wheel of the same size gives")
 			.defineInRange("efficiency", 0.75, 0.0, 100.0);
@@ -52,6 +56,12 @@ public final class MillraceConfig {
 			.defineInRange("maxLayers", 3, 1, 32);
 		BEARING_MAX_RADIUS = b.comment("Largest wheel radius (blocks from the axis) that still turns")
 			.defineInRange("maxRadius", 15, 1, 64);
+		BEARING_MAX_DEPTH = b.comment("Deepest wheel (layers along the axle) that still turns")
+			.defineInRange("maxDepth", 32, 1, 256);
+		BEARING_BASE_STRESS = b.comment("SU of a bearing wheel with its water ring 2 blocks out (Create's large wheel: 512)")
+			.defineInRange("baseStress", 512.0, 0.0, 1_000_000.0);
+		BEARING_SPEED_FACTOR = b.comment("RPM times the ring distance (Create's wheels: 8, so a ring 2 out turns at 4 RPM)")
+			.defineInRange("speedFactor", 8.0, 0.01, 1024.0);
 		BEARING_GLUELESS = b.comment("Blocks touching each other in the bearing's front layer join the wheel without super glue",
 			"(deeper layers still need glue or chassis, so the channel walls are not picked up)")
 			.define("gluelessFrontLayer", true);
@@ -72,38 +82,62 @@ public final class MillraceConfig {
 		return SPEC.isLoaded() ? v.get() : fallback;
 	}
 
+	private static int get(ModConfigSpec.IntValue v, int fallback) {
+		return SPEC.isLoaded() ? v.get() : fallback;
+	}
+
+	private static String key(WheelSize size) {
+		return size.span() + "x" + size.span();
+	}
+
+	public static double speedMultiplier() {
+		return MillraceSettings.number(get(GLOBAL_SPEED, 1), "speed_multiplier");
+	}
+
+	public static double stressMultiplier() {
+		return MillraceSettings.number(get(GLOBAL_STRESS, 1), "stress_multiplier");
+	}
+
 	public static float wheelSpeed(WheelSize size) {
-		return (float) (get(WHEEL_SPEED[size.ordinal()], size.defaultSpeed()) * get(GLOBAL_SPEED, 1));
+		double speed = MillraceSettings.number(get(WHEEL_SPEED[size.ordinal()], size.defaultSpeed()), "wheels", key(size), "speed");
+		return (float) (speed * speedMultiplier());
 	}
 
 	public static float wheelStress(WheelSize size) {
-		int stress = SPEC.isLoaded() ? WHEEL_STRESS[size.ordinal()].get() : size.defaultStress();
-		return (float) (stress * get(GLOBAL_STRESS, 1));
+		double stress = MillraceSettings.number(get(WHEEL_STRESS[size.ordinal()], size.defaultStress()), "wheels", key(size), "stress");
+		return (float) (stress * stressMultiplier());
 	}
 
 	/** Speed of a bearing wheel whose water ring is {@code ring} blocks from the axis. */
 	public static float bearingSpeed(int ring) {
-		return (float) (8.0 / ring * get(GLOBAL_SPEED, 1));
+		double factor = MillraceSettings.number(get(BEARING_SPEED_FACTOR, 8), "bearing", "speed_factor");
+		return (float) (factor / ring * speedMultiplier());
 	}
 
 	/** Stress of a bearing wheel whose water ring is {@code ring} blocks from the axis, {@code layers} deep. */
 	public static float bearingStress(int ring, int layers) {
-		int maxLayers = SPEC.isLoaded() ? BEARING_MAX_LAYERS.get() : 3;
+		int maxLayers = (int) MillraceSettings.number(get(BEARING_MAX_LAYERS, 3), "bearing", "max_layers");
 		int extra = Math.max(0, Math.min(layers, maxLayers) - 1);
-		double base = 512.0 * (ring / 2.0) * (ring / 2.0);
-		return (float) (base * get(BEARING_EFFICIENCY, 0.75) * (1 + get(BEARING_LAYER_BONUS, 0.5) * extra)
-			* get(GLOBAL_STRESS, 1));
+		double baseStress = MillraceSettings.number(get(BEARING_BASE_STRESS, 512), "bearing", "base_stress");
+		double efficiency = MillraceSettings.number(get(BEARING_EFFICIENCY, 0.75), "bearing", "efficiency");
+		double layerBonus = MillraceSettings.number(get(BEARING_LAYER_BONUS, 0.5), "bearing", "layer_bonus");
+		double base = baseStress * (ring / 2.0) * (ring / 2.0);
+		return (float) (base * efficiency * (1 + layerBonus * extra) * stressMultiplier());
 	}
 
 	public static int bearingMaxRadius() {
-		return SPEC.isLoaded() ? BEARING_MAX_RADIUS.get() : 15;
+		return (int) MillraceSettings.number(get(BEARING_MAX_RADIUS, 15), "bearing", "max_radius");
+	}
+
+	public static int bearingMaxDepth() {
+		return (int) MillraceSettings.number(get(BEARING_MAX_DEPTH, 32), "bearing", "max_depth");
 	}
 
 	public static boolean glueless() {
-		return !SPEC.isLoaded() || BEARING_GLUELESS.get();
+		return MillraceSettings.bool(!SPEC.isLoaded() || BEARING_GLUELESS.get(), "bearing", "glueless_front_layer");
 	}
 
 	public static int waterCheckInterval() {
-		return SPEC.isLoaded() ? WATER_CHECK_INTERVAL.get() : 20;
+		return Math.max(1, (int) MillraceSettings.number(get(WATER_CHECK_INTERVAL, 20), "water_check_interval"));
 	}
 }

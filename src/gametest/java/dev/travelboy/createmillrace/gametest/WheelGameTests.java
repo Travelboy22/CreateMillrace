@@ -410,6 +410,67 @@ public class WheelGameTests {
 		});
 	}
 
+	// ------------------------------------------------------------------ datapack settings (KubeJS)
+	// These change global settings, so each one sets, checks and resets within one call (the server thread).
+
+	private static com.google.gson.JsonObject json(String text) {
+		return com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+	}
+
+	@GameTest(template = T)
+	public static void settingsOverrideConfig(GameTestHelper h) {
+		float before = MillraceConfig.wheelStress(WheelSize.SEVEN);
+		try {
+			dev.travelboy.createmillrace.MillraceSettings.set(json(
+				"{\"wheels\":{\"7x7\":{\"stress\":5000,\"speed\":3}},\"stress_multiplier\":2,"
+					+ "\"bearing\":{\"base_stress\":1000,\"efficiency\":1,\"speed_factor\":12}}"));
+			assertTrue(h, MillraceConfig.wheelStress(WheelSize.SEVEN) == 10000, "7x7 stress " + MillraceConfig.wheelStress(WheelSize.SEVEN));
+			assertTrue(h, Math.abs(MillraceConfig.wheelSpeed(WheelSize.SEVEN) - 3) < 1e-4, "7x7 speed");
+			// a key that is left out keeps the config value (times the overridden multiplier)
+			assertTrue(h, MillraceConfig.wheelStress(WheelSize.NINE) == 2048 * 2, "9x9 stress " + MillraceConfig.wheelStress(WheelSize.NINE));
+			assertTrue(h, Math.abs(MillraceConfig.bearingStress(2, 1) - 2000) < 1e-3, "bearing stress " + MillraceConfig.bearingStress(2, 1));
+			assertTrue(h, Math.abs(MillraceConfig.bearingSpeed(3) - 4) < 1e-4, "bearing speed");
+		} finally {
+			dev.travelboy.createmillrace.MillraceSettings.set(null);
+		}
+		assertTrue(h, MillraceConfig.wheelStress(WheelSize.SEVEN) == before, "settings did not reset");
+		h.succeed();
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void settingsMaxRadiusStopsBearing(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, true).bottom().side(1);
+		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
+		h.succeedWhen(() -> {
+			// wait until the water has settled and the wheel turns, then try the limits within this one call
+			be.updateWater();
+			assertTrue(h, be.isRunning() && be.water().direction() != 0, "not turning yet");
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"bearing\":{\"max_radius\":1}}"));
+				be.updateWater();
+				assertTrue(h, be.water().direction() == 0, "a wheel past max_radius should not turn");
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"bearing\":{\"max_depth\":0}}"));
+				be.updateWater();
+				assertTrue(h, be.water().direction() == 0, "a wheel past max_depth should not turn");
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+				be.updateWater();
+			}
+			assertTrue(h, be.water().direction() != 0, "turns again within the limits");
+		});
+	}
+
+	@GameTest(template = T)
+	public static void materialCanBeSwitchedOff(GameTestHelper h) {
+		var parsed = dev.travelboy.createmillrace.material.WheelMaterial.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			json("{\"ingredient\":{\"item\":\"minecraft:gold_ingot\"},\"enabled\":false}")).getOrThrow();
+		assertTrue(h, !parsed.enabled(), "enabled should be false");
+		var def = dev.travelboy.createmillrace.material.WheelMaterial.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			json("{\"ingredient\":{\"item\":\"minecraft:gold_ingot\"}}")).getOrThrow();
+		assertTrue(h, def.enabled(), "enabled defaults to true");
+		h.succeed();
+	}
+
 	// ------------------------------------------------------------------ handbook
 
 	/** A book plus any Millrace wheel makes the handbook, and the wheel stays in the crafting grid. */

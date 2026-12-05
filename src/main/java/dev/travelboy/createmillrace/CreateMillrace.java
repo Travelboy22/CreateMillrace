@@ -37,6 +37,7 @@ public class CreateMillrace {
 		modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(WheelAttachment::register));
 		modBus.addListener(MaterialSyncPayload::register);
 		NeoForge.EVENT_BUS.addListener(WheelMaterials::onAddReloadListeners);
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.AddReloadListenerEvent e) -> e.addListener(new MillraceSettings()));
 		NeoForge.EVENT_BUS.addListener(WheelMaterials::onDatapackSync);
 
 		if (FMLEnvironment.dist.isClient())

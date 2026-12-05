@@ -19,12 +19,13 @@ import net.minecraft.world.item.crafting.Ingredient;
  *   "speed_multiplier": 1.0,
  *   "textures": { "planks": "create:block/brass_casing", "log": "create:block/brass_block", "log_top": "create:block/brass_block" },
  *   "retexture_from_item": false,                // true: take the look from the clicked block (planks), like Create's wheels
- *   "wheels": true, "bearings": true             // what it can be applied to
+ *   "wheels": true, "bearings": true,            // what it can be applied to
+ *   "enabled": true                              // false switches the material off (modpacks, KubeJS)
  * }
  * </pre>
  */
 public record WheelMaterial(Ingredient ingredient, int count, int tier, float stressMultiplier, float speedMultiplier,
-	Optional<Textures> textures, boolean retextureFromItem, boolean wheels, boolean bearings) {
+	Optional<Textures> textures, boolean retextureFromItem, boolean wheels, boolean bearings, boolean enabled) {
 
 	public record Textures(ResourceLocation planks, ResourceLocation log, ResourceLocation logTop) {
 		public static final Codec<Textures> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -43,6 +44,7 @@ public record WheelMaterial(Ingredient ingredient, int count, int tier, float st
 		Textures.CODEC.optionalFieldOf("textures").forGetter(WheelMaterial::textures),
 		Codec.BOOL.optionalFieldOf("retexture_from_item", false).forGetter(WheelMaterial::retextureFromItem),
 		Codec.BOOL.optionalFieldOf("wheels", true).forGetter(WheelMaterial::wheels),
-		Codec.BOOL.optionalFieldOf("bearings", true).forGetter(WheelMaterial::bearings)
+		Codec.BOOL.optionalFieldOf("bearings", true).forGetter(WheelMaterial::bearings),
+		Codec.BOOL.optionalFieldOf("enabled", true).forGetter(WheelMaterial::enabled)
 	).apply(i, WheelMaterial::new));
 }
