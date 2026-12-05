@@ -410,6 +410,33 @@ public class WheelGameTests {
 		});
 	}
 
+	/** A wheel several layers deep needs its water across the depth, not one falling column. */
+	@GameTest(template = T)
+	public static void thickWheelNeedsWaterAcrossItsDepth(GameTestHelper h) {
+		BlockPos c = new BlockPos(CX, 6, 2);
+		int ring = 3, hw = 2, depth = 3;
+		BlockState falling = Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8);
+		for (int d = 0; d < depth; d++)
+			for (int u = -hw; u <= hw; u++)
+				h.setBlock(c.offset(u, -ring, d), Blocks.WATER);
+		java.util.function.IntConsumer sideLayer = d -> {
+			for (int v = -hw; v <= hw; v++)
+				h.setBlock(c.offset(ring, v, d), falling);
+		};
+		java.util.function.Supplier<SpinRule.Result> eval = () -> SpinRule.evaluate(h.getLevel(), h.absolutePos(c), Axis.Z,
+			ring, hw, 0, depth - 1);
+
+		sideLayer.accept(0);
+		SpinRule.Result one = eval.get();
+		assertTrue(h, one.cells() == 15 && one.needed() == 8, "cells " + one);
+		assertTrue(h, one.bottom() == 15 && one.positiveSide() == 5, "counts " + one);
+		assertTrue(h, one.direction() == 0, "one falling layer should not turn a 3 deep wheel: " + one);
+		sideLayer.accept(1);
+		SpinRule.Result two = eval.get();
+		assertTrue(h, two.positiveSide() == 10 && two.direction() == SpinRule.sideDirection(Axis.Z, 1), "two layers: " + two);
+		h.succeed();
+	}
+
 	// ------------------------------------------------------------------ datapack settings (KubeJS)
 	// These change global settings, so each one sets, checks and resets within one call (the server thread).
 

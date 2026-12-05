@@ -39,7 +39,8 @@ Water can't flow over the top of a wheel this big. Look at the ring of cells jus
 
 The side with the moving water sets the direction, the same way water falling past that side of a Create wheel
 turns it. Moving water down **both** sides cancels out and the wheel stops. The top edge doesn't matter. Wheels
-only go on a horizontal axis. Wear Engineer's Goggles to see how many cells are wet on each edge.
+only go on a horizontal axis. Wear Engineer's Goggles to see how many cells are wet on each edge (a turning wheel shows only the side that drives
+it).
 
 A typical build is a channel under the wheel, plus a waterfall down one side, fed from a source above that side's
 top corner.
@@ -53,7 +54,9 @@ top corner.
 3. Right-click the bearing with an empty hand to assemble; again to take it apart.
 
 The bearing measures the wheel: if its blocks reach N blocks from the axis, it needs water by the same rule in the
-ring N+1 blocks out, over every layer of the wheel's depth. It turns at 8/(N+1) RPM and gives 75% of a fixed big
+ring N+1 blocks out, and every layer of the wheel's depth counts on its own: a 5x5 wheel 9 layers deep has 45 cells
+under it and 45 down each side, and needs at least half of each wet. One waterfall can't turn a long drum; run a
+trough of water along the top of the side so the waterfall covers the whole depth. It turns at 8/(N+1) RPM and gives 75% of a fixed big
 wheel of that size, +50% for each extra layer of depth (up to 3 layers). All of this is configurable.
 
 Limits (also configurable): a bearing wheel may reach up to **15 blocks** from the axis (a 31x31 wheel, with its

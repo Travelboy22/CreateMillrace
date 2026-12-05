@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * Create's own wheels would turn it. Moving water on both sides cancels out and the wheel stops.
  * <p>
  * The ring is the square of cells {@code ring} blocks from the axis. The bottom and side edges leave out the
- * corners: they span {@code -halfWidth..halfWidth}. Wheels several layers deep count a cell if any layer has water.
+ * corners: they span {@code -halfWidth..halfWidth}. A wheel several layers deep needs that water across its depth
+ * too: every layer's cells count on their own, so a 5 wide, 9 deep wheel has 45 cells per edge and needs 23.
  * Which fluids count is set by the fluid tag {@code createmillrace:drives_water_wheels}.
  */
 public final class SpinRule {
@@ -82,17 +83,15 @@ public final class SpinRule {
 			return Result.NONE;
 		Direction across = across(axis);
 		Direction along = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
-		int cells = halfWidth * 2 + 1;
+		int cells = (halfWidth * 2 + 1) * (depthMax - depthMin + 1);
 		int needed = (cells + 1) / 2;
 
 		int bottom = 0;
 		for (int u = -halfWidth; u <= halfWidth; u++) {
 			for (int d = depthMin; d <= depthMax; d++) {
 				BlockPos p = centre.relative(across, u).below(ring).relative(along, d);
-				if (isDriving(level.getFluidState(p))) {
+				if (isDriving(level.getFluidState(p)))
 					bottom++;
-					break;
-				}
 			}
 		}
 
@@ -112,10 +111,8 @@ public final class SpinRule {
 		for (int v = -halfWidth; v <= halfWidth; v++) {
 			for (int d = depthMin; d <= depthMax; d++) {
 				BlockPos p = centre.relative(across, side * ring).above(v).relative(along, d);
-				if (isMoving(level.getFluidState(p))) {
+				if (isMoving(level.getFluidState(p)))
 					count++;
-					break;
-				}
 			}
 		}
 		return count;

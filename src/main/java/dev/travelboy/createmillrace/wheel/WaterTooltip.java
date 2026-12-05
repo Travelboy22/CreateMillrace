@@ -25,8 +25,21 @@ public final class WaterTooltip {
 			return;
 
 		line(tooltip, "goggles.bottom", water.bottom(), water.cells(), water.bottomOk());
-		side(tooltip, plus.getOpposite(), water.negativeSide(), water.cells(), water.negativeOk());
-		side(tooltip, plus, water.positiveSide(), water.cells(), water.positiveOk());
+		// Only the side that matters: the driving side while it turns, and a side that holds no water only when
+		// neither does (so a turning wheel never shows "0/9" on its other side, which reads like missing power).
+		boolean showNeg, showPos;
+		if (water.direction() != 0) {
+			showNeg = water.negativeOk();
+			showPos = water.positiveOk();
+		} else {
+			boolean none = water.negativeSide() == 0 && water.positiveSide() == 0;
+			showNeg = none || water.negativeSide() > 0;
+			showPos = none || water.positiveSide() > 0;
+		}
+		if (showNeg)
+			side(tooltip, plus.getOpposite(), water.negativeSide(), water.cells(), water.negativeOk());
+		if (showPos)
+			side(tooltip, plus, water.positiveSide(), water.cells(), water.positiveOk());
 
 		String hint;
 		if (water.direction() != 0)

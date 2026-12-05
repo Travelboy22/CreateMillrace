@@ -176,8 +176,9 @@ def spoked(reach, spokes, hub, spoke, rim, paddle=None, rim_r=None, paddle_every
 def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="wood"):
     """A wheel of `cells` ({(u, v): block}) on a Water Wheel Bearing facing south, `depth` layers deep (layers after
     the first are `back_cells`, or the same, and are held on with one Super Glue box). Water: a channel under all
-    layers and a waterfall down the east side of the last layer, fed from a basin in front of the wheel so nothing
-    solid touches the wheel's front layer."""
+    layers and a waterfall down the east side. A one-layer wheel's waterfall is fed from a basin behind it; a deeper
+    wheel needs its waterfall across every layer, so a trough of sources runs above the side over the glued layers
+    and spills down the front layer too (no solid block touches the front layer, which assembles without glue)."""
     reach = max(max(abs(u), abs(v)) for u, v in cells)
     ring = reach + 1
     cy = GROUND + ring
@@ -189,11 +190,19 @@ def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="w
     out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x1, GROUND, z, x1, GROUND, zl))
     top = cy + ring
     fx = cx + ring
-    # basin in front of the last layer: source at (fx, top, zl + 1), walled on three sides and below
-    out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (fx, GROUND + 1, zl + 1, fx, top - 1, zl + 1))
-    out.append("setblock %d %d %d minecraft:stone_bricks" % (fx - 1, top, zl + 1))
-    out.append("setblock %d %d %d minecraft:stone_bricks" % (fx + 1, top, zl + 1))
-    out.append("setblock %d %d %d minecraft:stone_bricks" % (fx, top, zl + 2))
+    if depth == 1:
+        # basin behind the wheel: source at (fx, top, zl + 1), walled on three sides and below
+        out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (fx, GROUND + 1, zl + 1, fx, top - 1, zl + 1))
+        out.append("setblock %d %d %d minecraft:stone_bricks" % (fx - 1, top, zl + 1))
+        out.append("setblock %d %d %d minecraft:stone_bricks" % (fx + 1, top, zl + 1))
+        out.append("setblock %d %d %d minecraft:stone_bricks" % (fx, top, zl + 2))
+        sources = "setblock %d %d %d minecraft:water" % (fx, top, zl + 1)
+    else:
+        # trough over layers 2..last; its water also spills north and falls down the front layer's side
+        out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (fx - 1, top, z + 1, fx - 1, top, zl))
+        out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (fx + 1, top, z + 1, fx + 1, top, zl))
+        out.append("setblock %d %d %d minecraft:stone_bricks" % (fx, top, zl + 1))
+        sources = "fill %d %d %d %d %d %d minecraft:water" % (fx, top, z + 1, fx, top, zl)
     # bearing, output and stressometer
     out.append("fill %d %d %d %d %d %d create:shaft[axis=z]" % (cx, cy, z - 3, cx, cy, z - 2))
     out.append("setblock %d %d %d createmillrace:water_wheel_bearing[facing=south]" % (cx, cy, z - 1))
@@ -214,7 +223,7 @@ def custom_wheel(out, cx, z, cells, label, depth=1, back_cells=None, material="w
     sign(out, cx, zl + 3, label)
     return lambda: (
         out.append("fill %d %d %d %d %d %d minecraft:water" % (cx - ring, GROUND, z, cx + ring, GROUND, zl)),
-        out.append("setblock %d %d %d minecraft:water" % (fx, top, zl + 1)),
+        out.append(sources),
     )
 
 
