@@ -42,8 +42,12 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	private int ring;
 	private int depthMin;
 	private int depthMax;
-	/** 0: within the limits, 1: too wide, 2: too deep. Worked out on the server, synced for the goggles. */
+	/** 0: within the limits, 1: too wide, 2: too deep, 3: outer edge too sparse, 4: too few spokes.
+	 * Worked out on the server, synced for the goggles. */
 	private int limit;
+	/** Shape measured at assembly: outer edge fill (0..1) and spokes halfway out (see {@link WheelShape}). */
+	private float rimFill = 1;
+	private int spokes = WheelShape.SOLID;
 	private int checkTimer;
 
 	public WaterWheelBearingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -165,11 +169,38 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		ring = maxPlane + 1;
 		depthMin = dMin == Integer.MAX_VALUE ? 0 : dMin;
 		depthMax = dMax == Integer.MIN_VALUE ? 0 : dMax;
+
+		java.util.Map<Integer, java.util.Set<Long>> layers = new java.util.HashMap<>();
+		for (BlockPos p : contraption.getBlocks().keySet()) {
+			int d = axis.choose(p.getX(), p.getY(), p.getZ());
+			int a = axis == Direction.Axis.X ? p.getZ() : p.getX();
+			layers.computeIfAbsent(d, k -> new java.util.HashSet<>()).add(WheelShape.key(a, p.getY()));
+		}
+		rimFill = WheelShape.rimFill(layers.values(), maxPlane);
+		spokes = WheelShape.spokes(layers.values(), maxPlane);
+	}
+
+	public float rimFill() {
+		return rimFill;
+	}
+
+	public int spokes() {
+		return spokes;
+	}
+
+	private int requiredSpokes() {
+		return WheelShape.requiredSpokes(ring - 1, MillraceConfig.bearingMinSpokes(), MillraceConfig.bearingSpokePerReach());
+	}
+
+	private boolean shapeChecked() {
+		return ring - 1 >= MillraceConfig.bearingShapeRulesFromReach();
 	}
 
 	private SpinRule.Result evaluate() {
 		limit = ring - 1 > MillraceConfig.bearingMaxRadius() ? 1
-			: depthMax - depthMin + 1 > MillraceConfig.bearingMaxDepth() ? 2 : 0;
+			: depthMax - depthMin + 1 > MillraceConfig.bearingMaxDepth() ? 2
+			: shapeChecked() && rimFill + 1e-4 < MillraceConfig.bearingMinRimFill() ? 3
+			: shapeChecked() && spokes < requiredSpokes() ? 4 : 0;
 		if (!running || ring < 1 || limit != 0)
 			return SpinRule.Result.NONE;
 		Direction facing = getBlockState().getValue(BearingBlock.FACING);
@@ -271,6 +302,29 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 			new LangBuilder("createmillrace").translate("goggles.too_deep", MillraceConfig.bearingMaxDepth())
 				.style(ChatFormatting.RED)
 				.forGoggles(tooltip, 1);
+		if (shapeChecked()) {
+			int fill = Math.round(rimFill * 100), need = (int) Math.round(MillraceConfig.bearingMinRimFill() * 100);
+			new LangBuilder("createmillrace").translate("goggles.rim")
+				.space()
+				.add(Component.literal(fill + "%").withStyle(limit == 3 ? ChatFormatting.RED : ChatFormatting.AQUA))
+				.style(ChatFormatting.GRAY)
+				.forGoggles(tooltip, 1);
+			String count = spokes >= WheelShape.SOLID ? Component.translatable("createmillrace.goggles.spokes_solid").getString()
+				: String.valueOf(spokes);
+			new LangBuilder("createmillrace").translate("goggles.spokes")
+				.space()
+				.add(Component.literal(count).withStyle(limit == 4 ? ChatFormatting.RED : ChatFormatting.AQUA))
+				.style(ChatFormatting.GRAY)
+				.forGoggles(tooltip, 1);
+			if (limit == 3)
+				new LangBuilder("createmillrace").translate("goggles.too_sparse", need)
+					.style(ChatFormatting.RED)
+					.forGoggles(tooltip, 1);
+			else if (limit == 4)
+				new LangBuilder("createmillrace").translate("goggles.too_few_spokes", requiredSpokes())
+					.style(ChatFormatting.RED)
+					.forGoggles(tooltip, 1);
+		}
 		return true;
 	}
 
@@ -282,6 +336,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		tag.putInt("DepthMin", depthMin);
 		tag.putInt("DepthMax", depthMax);
 		tag.putInt("Limit", limit);
+		tag.putFloat("RimFill", rimFill);
+		tag.putInt("Spokes", spokes);
 		super.write(tag, clientPacket);
 	}
 
@@ -293,6 +349,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		depthMin = tag.getInt("DepthMin");
 		depthMax = tag.getInt("DepthMax");
 		limit = tag.getInt("Limit");
+		rimFill = tag.contains("RimFill") ? tag.getFloat("RimFill") : 1;
+		spokes = tag.contains("Spokes") ? tag.getInt("Spokes") : WheelShape.SOLID;
 		super.read(tag, clientPacket);
 	}
 }

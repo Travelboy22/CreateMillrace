@@ -75,6 +75,11 @@ legacyForge {
     }
 }
 
+mixin {
+    // no refmap: the only mixin targets Create's own (unobfuscated) method with remap = false
+    config 'createmillrace.mixins.json'
+}
+
 tasks.named('processResources', ProcessResources).configure {
     def props = [mod_version: mod_version]
     inputs.properties props
@@ -83,7 +88,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 jar {
     manifest {
-        attributes('Implementation-Version': project.version)
+        attributes('Implementation-Version': project.version, 'MixinConfigs': 'createmillrace.mixins.json')
     }
 }
 
