@@ -18,6 +18,8 @@
   "createmillrace.direction.east": "east",
   "createmillrace.direction.west": "west",
   "createmillrace.goggles.turning": "Turning",
+  "createmillrace.goggles.bottom_flow": "Moving water under the wheel:",
+  "createmillrace.goggles.need_flow": "Needs moving water in at least %s cells under the wheel, or a waterfall down one side",
   "createmillrace.goggles.need_bottom": "Needs water in at least %s cells under the wheel",
   "createmillrace.goggles.need_side": "Needs moving water in at least %s cells down one side",
   "createmillrace.goggles.both_sides": "Water on both sides cancels out",

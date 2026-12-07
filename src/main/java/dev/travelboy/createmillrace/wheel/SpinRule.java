@@ -28,12 +28,26 @@ import net.minecraft.world.phys.Vec3;
  * corners: they span {@code -halfWidth..halfWidth}. A wheel several layers deep needs that water across its depth
  * too: every layer's cells count on their own, so a 5 wide, 9 deep wheel has 45 cells per edge and needs 23.
  * Which fluids count is set by the fluid tag {@code createmillrace:drives_water_wheels}.
+ * <p>
+ * River mode (config {@code spin.bottomFlowSpins}, off by default): a wheel also turns, at full speed, when enough of
+ * its bottom cells hold water that moves across the wheel's face, with no waterfall needed. The movement is the
+ * fluid's own flow ({@code FluidState.getFlow}, as Create's wheels read it), so flowing vanilla water and rivers that
+ * report a flow (TerraFirmaCraft's river water) both count. The net flow along the face sets the direction.
  */
 public final class SpinRule {
 	public static final TagKey<Fluid> DRIVING_FLUIDS = TagKey.create(Registries.FLUID, CreateMillrace.id("drives_water_wheels"));
 
-	public record Result(int direction, int bottom, int positiveSide, int negativeSide, int needed, int cells) {
-		public static final Result NONE = new Result(0, 0, 0, 0, 1, 1);
+	/**
+	 * One evaluation. {@code bottomFlow} counts bottom cells whose water moves across the wheel's face; it is only
+	 * worked out when river mode ({@code flowMode}) is on, and {@code byFlow} says the river drove the wheel.
+	 */
+	public record Result(int direction, int bottom, int positiveSide, int negativeSide, int needed, int cells,
+		int bottomFlow, boolean flowMode, boolean byFlow) {
+		public static final Result NONE = new Result(0, 0, 0, 0, 1, 1, 0, false, false);
+
+		public boolean bottomFlowOk() {
+			return bottomFlow >= needed;
+		}
 
 		public boolean bottomOk() {
 			return bottom >= needed;
@@ -55,6 +69,9 @@ public final class SpinRule {
 			tag.putInt("Neg", negativeSide);
 			tag.putInt("Needed", needed);
 			tag.putInt("Cells", cells);
+			tag.putInt("Flow", bottomFlow);
+			tag.putBoolean("FlowMode", flowMode);
+			tag.putBoolean("ByFlow", byFlow);
 			return tag;
 		}
 
@@ -62,7 +79,8 @@ public final class SpinRule {
 			if (!tag.contains("Cells"))
 				return NONE;
 			return new Result(tag.getInt("Dir"), tag.getInt("Bottom"), tag.getInt("Pos"), tag.getInt("Neg"),
-				tag.getInt("Needed"), tag.getInt("Cells"));
+				tag.getInt("Needed"), tag.getInt("Cells"), tag.getInt("Flow"), tag.getBoolean("FlowMode"),
+				tag.getBoolean("ByFlow"));
 		}
 	}
 
@@ -96,13 +114,25 @@ public final class SpinRule {
 		// half the cells by default (rounded up), set by the spin.waterFraction config
 		int needed = Math.max(1, (int) Math.ceil(cells * dev.travelboy.createmillrace.MillraceConfig.spinWaterFraction() - 1e-9));
 
-		int bottom = 0;
+		boolean flowMode = dev.travelboy.createmillrace.MillraceConfig.spinBottomFlowSpins();
+		Vec3 acrossNormal = Vec3.atLowerCornerOf(across.getNormal());
+		int bottom = 0, bottomFlow = 0;
+		double flowSum = 0;
 		for (int u = -halfWidth; u <= halfWidth; u++) {
 			for (int d = depthMin; d <= depthMax; d++) {
 				for (int k = 0; k <= inset; k++) {
 					BlockPos p = centre.relative(across, u).below(ring - k).relative(along, d);
-					if (isDriving(level.getFluidState(p))) {
+					FluidState fluid = level.getFluidState(p);
+					if (isDriving(fluid)) {
 						bottom++;
+						if (flowMode) {
+							// the water's own movement across the wheel's face (vertical and along-axle parts don't turn it)
+							double c = fluid.getFlow(level, p).dot(acrossNormal);
+							if (Math.abs(c) > 1e-3) {
+								bottomFlow++;
+								flowSum += c;
+							}
+						}
 						break;
 					}
 				}
@@ -113,12 +143,27 @@ public final class SpinRule {
 		int neg = countSide(level, centre, across, along, ring, halfWidth, depthMin, depthMax, -1, inset);
 
 		int direction = 0;
+		boolean byFlow = false;
 		boolean posOk = pos >= needed, negOk = neg >= needed;
+		if (flowMode && bottomFlow >= needed && Math.abs(flowSum) > 1e-6) {
+			direction = bottomDirection(axis, flowSum > 0 ? 1 : -1);
+			return new Result(direction, bottom, pos, neg, needed, cells, bottomFlow, true, true);
+		}
 		if (bottom >= needed && posOk != negOk)
 			direction = sideDirection(axis, posOk ? 1 : -1);
 		else if (bottom >= needed && posOk && !dev.travelboy.createmillrace.MillraceConfig.spinBothSidesCancel() && pos != neg)
 			direction = sideDirection(axis, pos > neg ? 1 : -1); // both sides wet, cancelling off: the wetter side wins
-		return new Result(direction, bottom, pos, neg, needed, cells);
+		return new Result(direction, bottom, pos, neg, needed, cells, bottomFlow, flowMode, byFlow);
+	}
+
+	/**
+	 * Sign of the rotation when the water under a wheel moves along {@code flow} (+1 / -1 along {@link #across}): the
+	 * flow dotted with the wheel's motion at its bottom point, as for the sides.
+	 */
+	public static int bottomDirection(Axis axis, int flow) {
+		Vec3 positiveMotion = VecHelper.rotate(new Vec3(0, -1, 0), 90, axis);
+		double dot = Vec3.atLowerCornerOf(across(axis).getNormal()).scale(flow).dot(positiveMotion);
+		return (int) Math.signum(dot);
 	}
 
 	private static int countSide(Level level, BlockPos centre, Direction across, Direction along, int ring,

@@ -25,6 +25,7 @@ public final class MillraceConfig {
 	public static final ModConfigSpec.DoubleValue SPIN_WATER_FRACTION;
 	public static final ModConfigSpec.BooleanValue SPIN_BOTH_SIDES_CANCEL;
 	public static final ModConfigSpec.BooleanValue SPIN_SIDE_NEEDS_MOVING;
+	public static final ModConfigSpec.BooleanValue SPIN_BOTTOM_FLOW;
 
 	public static final ModConfigSpec.DoubleValue GLOBAL_SPEED;
 	public static final ModConfigSpec.DoubleValue GLOBAL_STRESS;
@@ -72,6 +73,10 @@ public final class MillraceConfig {
 			.define("bothSidesCancel", true);
 		SPIN_SIDE_NEEDS_MOVING = b.comment("The side water must be moving (flowing or falling); false lets source blocks count too")
 			.define("sideNeedsMovingWater", true);
+		SPIN_BOTTOM_FLOW = b.comment("River mode: a wheel also turns, at full speed, when at least waterFraction of its bottom cells hold water",
+			"moving across its face (a river or flowing water, read like Create's wheels read flow), with no waterfall.",
+			"The flow sets the direction. Off by default")
+			.define("bottomFlowSpins", false);
 		b.pop();
 
 		b.comment("Water Wheel Bearing. A wheel whose blocks reach N blocks from the axis needs water in ring N+1,",
@@ -233,6 +238,10 @@ public final class MillraceConfig {
 
 	public static boolean spinSideNeedsMovingWater() {
 		return MillraceSettings.bool(!SPEC.isLoaded() || SPIN_SIDE_NEEDS_MOVING.get(), "spin", "side_needs_moving_water");
+	}
+
+	public static boolean spinBottomFlowSpins() {
+		return MillraceSettings.bool(SPEC.isLoaded() && SPIN_BOTTOM_FLOW.get(), "spin", "bottom_flow_spins");
 	}
 
 	public static boolean glueless() {
