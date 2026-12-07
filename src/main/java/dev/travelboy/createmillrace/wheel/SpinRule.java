@@ -127,7 +127,7 @@ public final class SpinRule {
 						bottom++;
 						if (flowMode) {
 							// the water's own movement across the wheel's face (vertical and along-axle parts don't turn it)
-							double c = fluid.getFlow(level, p).dot(acrossNormal);
+							double c = RiverFlow.adjust(level, p, fluid.getFlow(level, p)).dot(acrossNormal);
 							if (Math.abs(c) > 1e-3) {
 								bottomFlow++;
 								flowSum += c;
