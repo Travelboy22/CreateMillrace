@@ -63,7 +63,7 @@ the wheel:
 The side with the moving water sets the direction, the same way water falling past that side of a Create wheel turns
 it. Moving water down both sides cancels out and the wheel stops. The top edge doesn't matter. A typical build is a
 channel under the wheel and a waterfall down one side, fed from a source above that side's top corner. All of this is
-configurable (see the spin settings below).
+configurable (see the spin settings below), including an optional river mode in which water moving along the bottom edge turns a wheel by itself.
 
 ### Water Wheel Bearing
 
@@ -163,6 +163,7 @@ Server config, `serverconfig/createmillrace-server.toml` (synced to clients). Ev
 | `spin.waterFraction` | 0.5 | 0.01 to 1 | `spin.water_fraction` | Share of an edge's cells that must hold water |
 | `spin.bothSidesCancel` | true | | `spin.both_sides_cancel` | Water down both sides stops the wheel (false: the wetter side wins) |
 | `spin.sideNeedsMovingWater` | true | | `spin.side_needs_moving_water` | The side water must flow or fall (false: source blocks count) |
+| `spin.bottomFlowSpins` | false | | `spin.bottom_flow_spins` | River mode: water moving across the wheel's face under its bottom edge (flowing water, or a river such as TerraFirmaCraft's) turns it at full speed with no waterfall; the flow sets the direction |
 | `bearing.efficiency` | 0.75 | 0 to 100 | `bearing.efficiency` | Share of a fixed big wheel's stress a bearing wheel gives |
 | `bearing.layerBonus` | 0.5 | 0 to 100 | `bearing.layer_bonus` | Extra stress per extra layer of depth |
 | `bearing.maxLayers` | 3 | 1 to 32 | `bearing.max_layers` | Most layers that add stress |
@@ -192,7 +193,7 @@ Files in `data/<namespace>/millrace/settings/*.json` are merged in id order. Key
 ```json
 {
   "wheels": { "11x11": { "stress": 6000, "upgrade_cost": 3 } },
-  "spin": { "water_fraction": 0.6 },
+  "spin": { "water_fraction": 0.6, "bottom_flow_spins": true },
   "bearing": { "max_radius": 20, "min_rim_fill": 0.5 },
   "stress_multiplier": 1.5
 }

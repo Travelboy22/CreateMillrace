@@ -24,7 +24,17 @@ public final class WaterTooltip {
 		if (bearing && water.cells() <= 1 && water.direction() == 0)
 			return;
 
+		if (water.byFlow()) {
+			// turned by the river under it: only that matters
+			line(tooltip, "goggles.bottom_flow", water.bottomFlow(), water.cells(), true);
+			new LangBuilder("createmillrace").translate("goggles.turning")
+				.style(ChatFormatting.DARK_GREEN)
+				.forGoggles(tooltip, 1);
+			return;
+		}
 		line(tooltip, "goggles.bottom", water.bottom(), water.cells(), water.bottomOk());
+		if (water.flowMode())
+			line(tooltip, "goggles.bottom_flow", water.bottomFlow(), water.cells(), water.bottomFlowOk());
 		// Only the side that matters: the driving side while it turns, and a side that holds no water only when
 		// neither does (so a turning wheel never shows "0/9" on its other side, which reads like missing power).
 		boolean showNeg, showPos;
@@ -44,6 +54,8 @@ public final class WaterTooltip {
 		String hint;
 		if (water.direction() != 0)
 			hint = "goggles.turning";
+		else if (water.flowMode())
+			hint = "goggles.need_flow";
 		else if (!water.bottomOk())
 			hint = "goggles.need_bottom";
 		else if (water.positiveOk() && water.negativeOk())

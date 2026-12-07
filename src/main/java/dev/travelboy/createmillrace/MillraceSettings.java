@@ -19,7 +19,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * <pre>
  * {
  *   "wheels": { "7x7": { "speed": 2.6667, "stress": 1152, "upgrade_cost": 2 }, "9x9": { ... }, "11x11": { ... } },
- *   "spin": { "water_fraction": 0.5, "both_sides_cancel": true, "side_needs_moving_water": true },
+ *   "spin": { "water_fraction": 0.5, "both_sides_cancel": true, "side_needs_moving_water": true, "bottom_flow_spins": false },
  *   "bearing": { "efficiency": 0.75, "layer_bonus": 0.5, "max_layers": 3, "max_radius": 15, "max_depth": 32,
  *                "base_stress": 512, "speed_factor": 8, "upgrade_cost": 1, "glueless_front_layer": true,
  *                "min_rim_fill": 0.7, "min_spokes": 3, "spoke_per_reach": 4, "shape_rules_from_reach": 2,

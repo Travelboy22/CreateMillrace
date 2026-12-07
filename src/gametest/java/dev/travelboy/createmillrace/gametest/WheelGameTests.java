@@ -620,6 +620,44 @@ public class WheelGameTests {
 		});
 	}
 
+	// ------------------------------------------------------------------ river mode (spin.bottom_flow_spins)
+
+	/**
+	 * Water flowing along the bottom edge only (a source at one end of the channel, no waterfall). River mode is a
+	 * global setting and tests run side by side, so it is switched on, read and switched off within one call.
+	 */
+	private static void river(GameTestHelper h, int from) {
+		Rig rig = Rig.of(h, 3, false);
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
+		h.setBlock(new BlockPos(CX + from * 3, rig.cy() - 3, CZ), Blocks.WATER); // flows away from this end
+		int expected = SpinRule.bottomDirection(Axis.Z, -from);
+		h.succeedWhen(() -> {
+			be.updateWater();
+			assertTrue(h, be.water().direction() == 0, "without river mode, bottom water alone must not turn it: " + be.water());
+			SpinRule.Result r;
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"spin\":{\"bottom_flow_spins\":true}}"));
+				be.updateWater();
+				r = be.water();
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+				be.updateWater();
+			}
+			assertTrue(h, r.byFlow() && r.direction() == expected, "river mode should turn it " + expected + ": " + r);
+			assertTrue(h, be.water().direction() == 0, "river mode off again");
+		});
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void riverFlowTurnsWheelRight(GameTestHelper h) {
+		river(h, -1);
+	}
+
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void riverFlowTurnsWheelLeft(GameTestHelper h) {
+		river(h, 1);
+	}
+
 	// ------------------------------------------------------------------ datapack settings (KubeJS)
 	// These change global settings, so each one sets, checks and resets within one call (the server thread).
 
