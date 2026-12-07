@@ -26,6 +26,7 @@ public final class MillraceConfig {
 	public static final ModConfigSpec.BooleanValue SPIN_BOTH_SIDES_CANCEL;
 	public static final ModConfigSpec.BooleanValue SPIN_SIDE_NEEDS_MOVING;
 	public static final ModConfigSpec.BooleanValue SPIN_BOTTOM_FLOW;
+	public static final ModConfigSpec.BooleanValue SPIN_RIVER_IGNORES_PUSH;
 
 	public static final ModConfigSpec.DoubleValue GLOBAL_SPEED;
 	public static final ModConfigSpec.DoubleValue GLOBAL_STRESS;
@@ -77,6 +78,10 @@ public final class MillraceConfig {
 			"moving across its face (a river or flowing water, read like Create's wheels read flow), with no waterfall.",
 			"The flow sets the direction. Off by default")
 			.define("bottomFlowSpins", false);
+		SPIN_RIVER_IGNORES_PUSH = b.comment("River water (fluid tag createmillrace:river_water, TerraFirmaCraft's by default) at the surface counts",
+			"only its horizontal flow, for Millrace's wheels and Create's own. TFC's river water is always 'falling', so next",
+			"to a bank, a block or another wheel it otherwise reads as a waterfall and Create's wheels stop. Off by default")
+			.define("riverIgnoresWaterfallPush", false);
 		b.pop();
 
 		b.comment("Water Wheel Bearing. A wheel whose blocks reach N blocks from the axis needs water in ring N+1,",
@@ -238,6 +243,10 @@ public final class MillraceConfig {
 
 	public static boolean spinSideNeedsMovingWater() {
 		return MillraceSettings.bool(!SPEC.isLoaded() || SPIN_SIDE_NEEDS_MOVING.get(), "spin", "side_needs_moving_water");
+	}
+
+	public static boolean riverIgnoresWaterfallPush() {
+		return MillraceSettings.bool(SPEC.isLoaded() && SPIN_RIVER_IGNORES_PUSH.get(), "spin", "river_ignores_waterfall_push");
 	}
 
 	public static boolean spinBottomFlowSpins() {

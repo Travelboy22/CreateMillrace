@@ -661,6 +661,34 @@ public class WheelGameTests {
 		river(h, 1);
 	}
 
+	// ------------------------------------------------------------------ river water (spin.river_ignores_waterfall_push)
+
+	@GameTest(template = T)
+	public static void riverWaterIgnoresWaterfallPush(GameTestHelper h) {
+		boolean mixed = java.util.Arrays.stream(WaterWheelBlockEntity.class.getDeclaredMethods())
+			.anyMatch(m -> m.getName().contains("createmillrace$riverFlow"));
+		assertTrue(h, mixed, "the river mixin should be applied to Create's WaterWheelBlockEntity");
+
+		BlockPos surface = new BlockPos(CX, 2, CZ), under = new BlockPos(CX + 3, 2, CZ);
+		h.setBlock(surface, Blocks.WATER);
+		h.setBlock(under, Blocks.WATER);
+		h.setBlock(under.above(), Blocks.WATER);
+		var level = h.getLevel();
+		net.minecraft.world.phys.Vec3 push = new net.minecraft.world.phys.Vec3(0.164, -0.986, 0);
+		var flat = dev.travelboy.createmillrace.wheel.RiverFlow.horizontalForTest(level, h.absolutePos(surface), push);
+		assertTrue(h, Math.abs(flat.x - 1) < 1e-6 && flat.y == 0, "surface river water keeps its horizontal flow: " + flat);
+		var fall = dev.travelboy.createmillrace.wheel.RiverFlow.horizontalForTest(level, h.absolutePos(under), push);
+		assertTrue(h, fall == push, "water falling into the cell keeps its downward push: " + fall);
+		try {
+			dev.travelboy.createmillrace.MillraceSettings.set(json("{\"spin\":{\"river_ignores_waterfall_push\":true}}"));
+			var plain = dev.travelboy.createmillrace.wheel.RiverFlow.adjust(level, h.absolutePos(surface), push);
+			assertTrue(h, plain == push, "plain water is not in createmillrace:river_water and stays as it is");
+		} finally {
+			dev.travelboy.createmillrace.MillraceSettings.set(null);
+		}
+		h.succeed();
+	}
+
 	// ------------------------------------------------------------------ datapack settings (KubeJS)
 	// These change global settings, so each one sets, checks and resets within one call (the server thread).
 

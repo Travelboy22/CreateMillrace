@@ -164,6 +164,7 @@ Server config, `serverconfig/createmillrace-server.toml` (synced to clients). Ev
 | `spin.bothSidesCancel` | true | | `spin.both_sides_cancel` | Water down both sides stops the wheel (false: the wetter side wins) |
 | `spin.sideNeedsMovingWater` | true | | `spin.side_needs_moving_water` | The side water must flow or fall (false: source blocks count) |
 | `spin.bottomFlowSpins` | false | | `spin.bottom_flow_spins` | River mode: water moving across the wheel's face under its bottom edge (flowing water, or a river such as TerraFirmaCraft's) turns it at full speed with no waterfall; the flow sets the direction |
+| `spin.riverIgnoresWaterfallPush` | false | | `spin.river_ignores_waterfall_push` | River water (tag `createmillrace:river_water`) at the surface counts only its horizontal flow, for Millrace's wheels and Create's own; fixes Create wheels stopping in a TerraFirmaCraft river beside a bank, a block or another wheel |
 | `bearing.efficiency` | 0.75 | 0 to 100 | `bearing.efficiency` | Share of a fixed big wheel's stress a bearing wheel gives |
 | `bearing.layerBonus` | 0.5 | 0 to 100 | `bearing.layer_bonus` | Extra stress per extra layer of depth |
 | `bearing.maxLayers` | 3 | 1 to 32 | `bearing.max_layers` | Most layers that add stress |
@@ -243,6 +244,7 @@ Name a material in a lang file with `material.<namespace>.<name>`.
 | Tag | Default | Used for |
 |---|---|---|
 | `createmillrace:drives_water_wheels` (fluid) | `#minecraft:water`, plus `#tfc:any_infinite_water` when TerraFirmaCraft is installed | Which fluids count as water for every wheel |
+| `createmillrace:river_water` (fluid) | `tfc:river_water` (optional) | Fluids that are rivers: at the surface only their horizontal flow counts when `spin.riverIgnoresWaterfallPush` is on |
 | `createmillrace:guide_catalysts` (item) | the three wheels and the bearing | The handbook recipe's kept catalyst |
 | `createmillrace:big_water_wheels` (item) | the three wheels | A convenience tag for pack recipes |
 
@@ -335,7 +337,12 @@ Other mods can listen to the same moments in Java through `dev.travelboy.createm
 - One small client-only mixin (`createmillrace.mixins.json`) on Create's `ControlledContraptionEntity` draws bearing
   wheels slightly smaller, so water beside and through them doesn't flicker. It only touches contraptions on a Water
   Wheel Bearing.
-- TerraFirmaCraft: its salt, spring and river water drive wheels through the optional fluid tag entry.
+- A second mixin (`createmillrace.mixins.json`, both sides) on Create's `WaterWheelBlockEntity.getFlowVectorAtPosition`: when
+  `spin.riverIgnoresWaterfallPush` is on, river water at the surface gives Create's own water wheels its horizontal flow.
+  TerraFirmaCraft's river water is always in its falling state and otherwise reads as a waterfall next to any solid
+  block, which stops Create's wheels. Water falling into a cell keeps its downward push, so waterfalls still work.
+- TerraFirmaCraft: its salt, spring and river water drive wheels through the optional fluid tag entry, and with
+  `spin.bottomFlowSpins` and `spin.riverIgnoresWaterfallPush` on, wheels can be set in a river.
 
 ## Building from source
 

@@ -3,6 +3,13 @@
   "minVersion": "0.8",
   "package": "dev.travelboy.createmillrace.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ControlledContraptionEntityMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "ControlledContraptionEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "WaterWheelBlockEntityMixin"
+  ]
 }
