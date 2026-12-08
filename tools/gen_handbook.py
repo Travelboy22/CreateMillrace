@@ -114,7 +114,7 @@ entry("big_wheels", "sizes", "Three Sizes", f"{NS}:water_wheel_9x9", 0, [
 entry("big_wheels", "water", "Water", "minecraft:water_bucket", 1, [
     "Look at the ring of cells just outside the wheel. Two of its edges matter.$(br2)$(l)Under the wheel$(): at least half of the bottom edge must hold water. Source blocks and flowing water both count.",
     "$(l)Down one side$(): at least half of the left or right edge must hold moving water, such as a waterfall. Source blocks don't count here.$(br2)The wheel turns the way the falling water pushes it. Water down both sides cancels out and the wheel stops.",
-    "Engineer's Goggles show how many cells are wet on each edge, and what the wheel is still missing.",
+    "Engineer's Goggles show how many cells are wet on each edge, and what the wheel is still missing.$(br2)Some packs turn on river mode: then water moving along under the wheel, such as a river, turns it without a waterfall.",
 ])
 entry("big_wheels", "building", "Building One", f"{NS}:water_wheel_7x7", 2, [
     "A wheel only goes on a sideways axis. Place it where the whole square is clear; if it doesn't fit where you click, it tries one wheel-width further out.$(br2)Connect shafts to the centre on either face, like any Create generator.",
