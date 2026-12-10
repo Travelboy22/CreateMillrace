@@ -50,6 +50,10 @@ dependencies {
     compileOnly "maven.modrinth:kubejs:${kubejs_version}"
     compileOnly "maven.modrinth:rhino:${rhino_version}"
     // In-game testing with KubeJS: ./gradlew runClient -PwithKubeJS (or runGameTestServer -PwithKubeJS)
+    // Compatibility testing with Create Picky Wheels: ./gradlew runGameTestServer -PwithPickyWheels (runClient too)
+    if (project.hasProperty('withPickyWheels')) {
+        runtimeOnly "maven.modrinth:create-picky-wheels:${pickywheels_version}"
+    }
     if (project.hasProperty('withKubeJS')) {
         runtimeOnly "maven.modrinth:kubejs:${kubejs_version}"
         runtimeOnly "maven.modrinth:rhino:${rhino_version}"
