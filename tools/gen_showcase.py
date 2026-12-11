@@ -561,6 +561,18 @@ def new_features(out):
     out.append('tellraw @a {"text":"New features row built (z = 210).","color":"aqua"}')
 
 
+# blocks that 1.20.1 does not have, and what the 1.20.1 datapack uses instead
+LEGACY_BLOCKS = {"minecraft:chiseled_copper": "minecraft:exposed_cut_copper"}
+
+
+def join_cmds(lines):
+    text = "\n".join(lines)
+    if LEGACY:
+        for new, old in LEGACY_BLOCKS.items():
+            text = text.replace(new, old)
+    return text
+
+
 def main():
     global LEGACY
     world = sys.argv[1]
@@ -604,7 +616,7 @@ def main():
     out += feat
     out.append('tellraw @a {"text":"Millrace showcase built.","color":"aqua"}')
     with open(os.path.join(fn, "build.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(out) + "\n")
+        f.write(join_cmds(out) + "\n")
     # reset_water: clears every water block over the whole showcase (in slices under the fill limit), then puts back
     # exactly the build's channels and waterfalls and the water that runs through the turning wheels
     reset = []
@@ -615,20 +627,20 @@ def main():
     reset += [l for l in out if l.endswith("minecraft:water")] + WATER_THROUGH
     reset.append('tellraw @a {"text":"Showcase water reset.","color":"aqua"}')
     with open(os.path.join(fn, "reset_water.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(reset) + "\n")
+        f.write(join_cmds(reset) + "\n")
     through = WATER_THROUGH + ['tellraw @a {"text":"Water now runs through the edges of the turning wheels.","color":"aqua"}']
     with open(os.path.join(fn, "water_through.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(through) + "\n")
+        f.write(join_cmds(through) + "\n")
     with open(os.path.join(fn, "features.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(feat) + "\n")
+        f.write(join_cmds(feat) + "\n")
     settings = os.path.join(root, "data", NS, "millrace", "settings")
     os.makedirs(settings, exist_ok=True)
     with open(os.path.join(settings, "showcase.json"), "w", newline="\n") as f:
         f.write('{"spin": {"bottom_flow_spins": true, "river_ignores_waterfall_push": true}}\n')
     with open(os.path.join(fn, "rules.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(rules) + "\n")
+        f.write(join_cmds(rules) + "\n")
     with open(os.path.join(fn, "extreme.mcfunction"), "w", newline="\n") as f:
-        f.write("\n".join(ext) + "\n")
+        f.write(join_cmds(ext) + "\n")
     print(len(out), "commands,", len(ext), "in extreme")
 
 
