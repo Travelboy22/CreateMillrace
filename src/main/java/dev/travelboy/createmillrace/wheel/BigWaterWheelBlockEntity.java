@@ -32,6 +32,8 @@ import net.minecraft.world.phys.AABB;
 public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity implements WheelMaterials.Target {
 	private SpinRule.Result water = SpinRule.Result.NONE;
 	private AppliedMaterial material = AppliedMaterial.DEFAULT;
+	/** Create Picky Wheels' multipliers for this wheel (see compat.PickyWheels), worked out at each water check. */
+	private dev.travelboy.createmillrace.compat.PickyWheels.Factors picky = dev.travelboy.createmillrace.compat.PickyWheels.Factors.NONE;
 
 	public BigWaterWheelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -45,6 +47,11 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	public Axis axis() {
 		BlockState state = getBlockState();
 		return state.getBlock() instanceof IRotate r ? r.getRotationAxis(state) : Axis.X;
+	}
+
+	/** Create Picky Wheels' multipliers for this wheel (NONE when that mod isn't installed). */
+	public dev.travelboy.createmillrace.compat.PickyWheels.Factors picky() {
+		return picky;
 	}
 
 	public SpinRule.Result water() {
@@ -86,6 +93,8 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 			return;
 		WheelSize size = size();
 		SpinRule.Result result = SpinRule.evaluate(level, worldPosition, axis(), size.ring, size.halfWidth(), 0, 0);
+		picky = dev.travelboy.createmillrace.compat.PickyWheels.evaluate(level, worldPosition,
+			SpinRule.ringCells(worldPosition, axis(), size.ring, size.halfWidth(), 0, 0));
 
 		// the datapack may have changed the material's stats or look since the wheel was upgraded
 		AppliedMaterial refreshed = WheelMaterials.get(material.id()).map(material::withStats).orElse(material);
@@ -144,8 +153,8 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	 * event wheelOutput) may change them; the client shows the plain values.
 	 */
 	private float[] output() {
-		float speed = MillraceConfig.wheelSpeed(size()) * material.speedMultiplier();
-		float stress = MillraceConfig.wheelStress(size()) * material.stressMultiplier();
+		float speed = MillraceConfig.wheelSpeed(size()) * material.speedMultiplier() * picky.speed();
+		float stress = MillraceConfig.wheelStress(size()) * material.stressMultiplier() * picky.stress();
 		if (level == null || level.isClientSide || !MillraceHooks.active()) {
 			output[0] = speed;
 			output[1] = stress;
@@ -186,6 +195,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
 		boolean added = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 		WaterTooltip.add(tooltip, material, water, size().span() + "x" + size().span(), false, axis());
+		WaterTooltip.picky(tooltip, picky);
 		return true;
 	}
 
@@ -194,6 +204,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		super.write(tag, registries, clientPacket);
 		tag.put("Water", water.write());
 		tag.put("Material", material.write());
+		tag.put("Picky", picky.write());
 	}
 
 	@Override
@@ -202,6 +213,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 		water = SpinRule.Result.read(tag.getCompound("Water"));
 		AppliedMaterial before = material;
 		material = AppliedMaterial.read(tag.getCompound("Material"), registries.lookupOrThrow(Registries.BLOCK));
+		picky = dev.travelboy.createmillrace.compat.PickyWheels.Factors.read(tag.getCompound("Picky"));
 		if (clientPacket && !before.sameAs(material) && level != null)
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 16);
 	}

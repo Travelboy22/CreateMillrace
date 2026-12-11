@@ -180,6 +180,7 @@ Server config, `serverconfig/createmillrace-server.toml` (synced to clients). Ev
 | `bearing.shapeRulesFromReach` | 2 | 0 to 64 | `bearing.shape_rules_from_reach` | The shape rules apply from this reach |
 | `bearing.waterInsetMax` | 3 | 0 to 16 | `bearing.water_inset_max` | Most cells inside the ring the water may run |
 | `bearing.waterInsetPerReach` | 6 | 0 to 64 | `bearing.water_inset_per_reach` | One more cell of inset per this many blocks of reach |
+| `compat.followPickyWheels` | true | | `compat.follow_picky_wheels` | With Create Picky Wheels installed, Millrace's wheels follow its water wheel rules (see Compatibility) |
 | `general.speedMultiplier` | 1 | 0.01 to 100 | `speed_multiplier` | Multiplies every wheel's speed |
 | `general.stressMultiplier` | 1 | 0 to 1000 | `stress_multiplier` | Multiplies every wheel's stress |
 | `general.waterCheckInterval` | 20 | 1 to 1200 | `water_check_interval` | Ticks between water checks |
@@ -341,10 +342,15 @@ Other mods can listen to the same moments in Java through `dev.travelboy.createm
   `spin.riverIgnoresWaterfallPush` is on, river water at the surface gives Create's own water wheels its horizontal flow.
   TerraFirmaCraft's river water is always in its falling state and otherwise reads as a waterfall next to any solid
   block, which stops Create's wheels. Water falling into a cell keeps its downward push, so waterfalls still work.
-- [Create Picky Wheels](https://modrinth.com/mod/create-picky-wheels): compatible. Picky Wheels changes Create's own water
-  wheels and windmill bearings; Millrace's big wheels and Water Wheel Bearing are separate block entities and keep
-  Millrace's rules. Both mods hook Create's water wheel in different methods, so they stack (tested on both versions
-  with `-PwithPickyWheels`: all GameTests pass, and wheels, goggles and Ponder work in game).
+- [Create Picky Wheels](https://modrinth.com/mod/create-picky-wheels): when it is installed, Millrace's big wheels and
+  bearing wheels follow its water wheel rules too, read from its own config and biome tags so a pack tunes both mods
+  at once. Outside the biome tag `createpickywheels:waterwheels_whitelist` a wheel gives no power; in
+  `createpickywheels:waterwheels_boosted` (rivers) it gets the biome boost, elsewhere the biome penalty; and the water
+  connected to the wheel's water ring, counted the way Picky Wheels counts it, gives the large body of water boost or
+  the small water penalty (or no power, if Picky Wheels doesn't allow default conditions). Millrace's own spin rule
+  still decides whether and which way a wheel turns. Goggles show the Picky Wheels line. Turn it off with
+  `compat.followPickyWheels`. Both mods hook Create's own water wheel in different methods, so they stack. Tested on
+  both versions with `-PwithPickyWheels`.
 - TerraFirmaCraft: its salt, spring and river water drive wheels through the optional fluid tag entry, and with
   `spin.bottomFlowSpins` and `spin.riverIgnoresWaterfallPush` on, wheels can be set in a river.
 

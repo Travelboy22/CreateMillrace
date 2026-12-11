@@ -156,6 +156,23 @@ public final class SpinRule {
 		return new Result(direction, bottom, pos, neg, needed, cells, bottomFlow, flowMode, byFlow);
 	}
 
+	/** Every cell of a wheel's water ring along its bottom and side edges (where water can drive it). */
+	public static java.util.List<BlockPos> ringCells(BlockPos centre, Axis axis, int ring, int halfWidth, int depthMin,
+		int depthMax) {
+		java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+		if (axis == Axis.Y || ring < 1)
+			return cells;
+		Direction across = across(axis);
+		Direction along = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
+		for (int d = depthMin; d <= depthMax; d++)
+			for (int i = -halfWidth; i <= halfWidth; i++) {
+				cells.add(centre.relative(across, i).below(ring).relative(along, d));
+				cells.add(centre.relative(across, ring).above(i).relative(along, d));
+				cells.add(centre.relative(across, -ring).above(i).relative(along, d));
+			}
+		return cells;
+	}
+
 	/**
 	 * Sign of the rotation when the water under a wheel moves along {@code flow} (+1 / -1 along {@link #across}): the
 	 * flow dotted with the wheel's motion at its bottom point, as for the sides.
