@@ -12,6 +12,10 @@ Rows (every wheel turns around the Z axis in the plane z = row, its output goes 
   z = 120 the largest custom wheel the default config allows: reach 15, a 31x31 wheel
   z = 170 wheels built to the shape rules (70% of the outer edge, enough spokes), and two that break them
           (also in millrace_showcase:rules)
+  z = 210 river mode (flowing water under the wheel, no waterfall), two touching wheels and a wheel beside rocks in
+          a river, upgrading a wheel by hand from a chest (with one plank too few), and a sign on Create Picky Wheels
+          (also in millrace_showcase:features). The datapack's settings turn on spin.bottom_flow_spins and
+          spin.river_ignores_waterfall_push for this world.
 The custom rows are also in their own function, millrace_showcase:extreme, to add them to a built world.
 Water that runs inside a wheel's edge (the 31x31, the classic and the paddle wheel) is left out of the build: start
 the bearings first, then run millrace_showcase:water_through, or the waterfalls land on the still-solid wheels and
@@ -498,6 +502,62 @@ def rules_row(out):
         w()
 
 
+def river_wheels(out, cx, z, lanes, wheel_lanes, rocks=()):
+    """7x7 wheels (one per lane in `wheel_lanes`, touching along the axle) over a channel of flowing water with no
+    waterfall: river mode (spin.bottom_flow_spins, on in this showcase's settings). A source at the west end of each
+    lane flows east under the wheels' bottom edge. `rocks` are (x offset, lane) blocks standing in the water.
+    Returns a function that adds the water."""
+    ring = 3
+    cy = GROUND + ring
+    x0, x1 = cx - ring - 2, cx + ring + 3
+    zl = z + lanes - 1
+    out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x0, GROUND, z - 1, x1, GROUND, z - 1))
+    out.append("fill %d %d %d %d %d %d minecraft:glass" % (x0, GROUND, zl + 1, x1, GROUND, zl + 1))
+    out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x0, GROUND, z, x0, GROUND, zl))
+    out.append("fill %d %d %d %d %d %d minecraft:stone_bricks" % (x1, GROUND, z, x1, GROUND, zl))
+    for dx, lane in rocks:
+        out.append("setblock %d %d %d minecraft:mossy_cobblestone" % (cx + dx, GROUND, z + lane))
+    out.append("fill %d %d %d %d %d %d create:andesite_casing" % (cx, GROUND, z - 4, cx, cy - 1, z - 4))
+    out.append("setblock %d %d %d create:stressometer[facing=up,axis_along_first=false]" % (cx, cy, z - 4))
+    out.append("fill %d %d %d %d %d %d create:shaft[axis=z]" % (cx, cy, z - 3, cx, cy, z - 1))
+    for lane in wheel_lanes:
+        out.append("setblock %d %d %d createmillrace:water_wheel_7x7[axis=z]" % (cx, cy, z + lane))
+    return lambda: [out.append("setblock %d %d %d minecraft:water" % (x0 + 1, GROUND, z + lane)) for lane in range(lanes)]
+
+
+def new_features(out):
+    """z = 210: river mode, wheels in a river beside another wheel or rocks, upgrading a wheel by hand (and the
+    message when there are too few items), and a note on Create Picky Wheels."""
+    z = 210
+    waters = []
+    waters.append(river_wheels(out, 0, z, 1, [0]))
+    sign(out, 0, z + 3, ["River mode:", "flowing water", "under it, no", "waterfall"])
+    sign(out, -3, z + 3, ["On here:", "spin.bottom", "FlowSpins", "off by default"])
+    sign(out, 3, z + 3, ["The flow sets", "the direction"])
+    waters.append(river_wheels(out, 22, z, 2, [0, 1]))
+    sign(out, 22, z + 4, ["River mode:", "two touching", "wheels on", "one axle"])
+    sign(out, 19, z + 4, ["TFC rivers need", "the setting on", "the right sign"])
+    sign(out, 25, z + 4, ["spin.river", "IgnoresWater", "FallPush", "(on here)"])
+    waters.append(river_wheels(out, 44, z, 2, [0], rocks=[(-1, 1), (1, 1), (-3, 1)]))
+    sign(out, 44, z + 4, ["River mode:", "a wheel beside", "rocks in the", "water"])
+    sign(out, 47, z + 4, ["It also fixes", "Create wheels", "in TFC rivers"])
+    # upgrading by hand: a plain wheel and a chest of materials, with one oak plank (one too few)
+    cx = 66
+    up = big_wheel(out, cx, z, 3, ["Upgrade it:", "right-click the", "wheel with a", "material"])
+    items = [("minecraft:oak_planks", 1), ("minecraft:spruce_planks", 2), ("create:andesite_alloy", 8),
+             ("create:copper_sheet", 8), ("create:brass_sheet", 8), ("create:industrial_iron_block", 2)]
+    nbt = ",".join('{Slot:%db,id:"%s",count:%d}' % (i, item, n) for i, (item, n) in enumerate(items))
+    out.append("setblock %d %d %d minecraft:chest[facing=south]{Items:[%s]}" % (cx - 3, GROUND, z + 3, nbt))
+    sign(out, cx - 5, z + 3, ["Chest: enough", "for each", "material, and", "1 oak plank"])
+    sign(out, cx + 3, z + 3, ["Survival: with", "1 plank it says", "Needs 2 x Oak", "Planks"])
+    sign(out, 84, z + 3, ["Create Picky", "Wheels: if it is", "installed, these", "obey its rules"])
+    sign(out, 86, z + 3, ["Turn that off:", "compat.follow", "PickyWheels", "= false"])
+    for w in waters:
+        w()
+    add_water(out, *up)
+    out.append('tellraw @a {"text":"New features row built (z = 210).","color":"aqua"}')
+
+
 def main():
     world = sys.argv[1]
     root = os.path.join(world, "datapacks", NS)
@@ -534,6 +594,9 @@ def main():
     ext += rules
     ext.append('tellraw @a {"text":"Custom wheels built. Right-click each bearing with an empty hand, then run /function millrace_showcase:water_through.","color":"aqua"}')
     out += ext
+    feat = []
+    new_features(feat)
+    out += feat
     out.append('tellraw @a {"text":"Millrace showcase built.","color":"aqua"}')
     with open(os.path.join(fn, "build.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(out) + "\n")
@@ -541,7 +604,7 @@ def main():
     # exactly the build's channels and waterfalls and the water that runs through the turning wheels
     reset = []
     for x0 in range(-12, 168, 12):
-        for z0 in range(-12, 196, 12):
+        for z0 in range(-12, 220, 12):
             reset.append("fill %d %d %d %d %d %d air replace minecraft:water"
                          % (x0, GROUND, z0, x0 + 11, GROUND + 40, z0 + 11))
     reset += [l for l in out if l.endswith("minecraft:water")] + WATER_THROUGH
@@ -551,6 +614,12 @@ def main():
     through = WATER_THROUGH + ['tellraw @a {"text":"Water now runs through the edges of the turning wheels.","color":"aqua"}']
     with open(os.path.join(fn, "water_through.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(through) + "\n")
+    with open(os.path.join(fn, "features.mcfunction"), "w", newline="\n") as f:
+        f.write("\n".join(feat) + "\n")
+    settings = os.path.join(root, "data", NS, "millrace", "settings")
+    os.makedirs(settings, exist_ok=True)
+    with open(os.path.join(settings, "showcase.json"), "w", newline="\n") as f:
+        f.write('{"spin": {"bottom_flow_spins": true, "river_ignores_waterfall_push": true}}\n')
     with open(os.path.join(fn, "rules.mcfunction"), "w", newline="\n") as f:
         f.write("\n".join(rules) + "\n")
     with open(os.path.join(fn, "extreme.mcfunction"), "w", newline="\n") as f:
