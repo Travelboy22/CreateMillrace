@@ -341,6 +341,10 @@ Other mods can listen to the same moments in Java through `dev.travelboy.createm
   `spin.riverIgnoresWaterfallPush` is on, river water at the surface gives Create's own water wheels its horizontal flow.
   TerraFirmaCraft's river water is always in its falling state and otherwise reads as a waterfall next to any solid
   block, which stops Create's wheels. Water falling into a cell keeps its downward push, so waterfalls still work.
+- [Create Picky Wheels](https://modrinth.com/mod/create-picky-wheels): compatible. Picky Wheels changes Create's own water
+  wheels and windmill bearings; Millrace's big wheels and Water Wheel Bearing are separate block entities and keep
+  Millrace's rules. Both mods hook Create's water wheel in different methods, so they stack (tested on both versions
+  with `-PwithPickyWheels`: all GameTests pass, and wheels, goggles and Ponder work in game).
 - TerraFirmaCraft: its salt, spring and river water drive wheels through the optional fluid tag entry, and with
   `spin.bottomFlowSpins` and `spin.riverIgnoresWaterfallPush` on, wheels can be set in a river.
 
