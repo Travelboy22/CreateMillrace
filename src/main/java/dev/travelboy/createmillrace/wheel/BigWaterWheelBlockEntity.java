@@ -193,8 +193,7 @@ public class BigWaterWheelBlockEntity extends GeneratingKineticBlockEntity imple
 	@Override
 	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
 		boolean added = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-		WaterTooltip.add(tooltip, material, water, size().span() + "x" + size().span(), false, axis());
-		WaterTooltip.picky(tooltip, picky);
+		WaterTooltip.add(tooltip, material, water, size().span() + "x" + size().span(), false, axis(), picky);
 		return true;
 	}
 

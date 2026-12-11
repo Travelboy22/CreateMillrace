@@ -347,7 +347,8 @@ Other mods can listen to the same moments in Java through `dev.travelboy.createm
   at once. Outside the biome tag `createpickywheels:waterwheels_whitelist` a wheel gives no power; in
   `createpickywheels:waterwheels_boosted` (rivers) it gets the biome boost, elsewhere the biome penalty; and the water
   connected to the wheel's water ring, counted the way Picky Wheels counts it, gives the large body of water boost or
-  the small water penalty (or no power, if Picky Wheels doesn't allow default conditions). Millrace's own spin rule
+  the small water penalty (or no power, if Picky Wheels doesn't allow default conditions). As with Create's wheels, only
+  source water touching the wheel starts the count by default, so a wheel turned by a waterfall alone gets the penalty. Millrace's own spin rule
   still decides whether and which way a wheel turns. Goggles show the Picky Wheels line. Turn it off with
   `compat.followPickyWheels`. Both mods hook Create's own water wheel in different methods, so they stack. Tested on
   both versions with `-PwithPickyWheels`.

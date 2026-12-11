@@ -13,7 +13,7 @@ public final class WaterTooltip {
 	private WaterTooltip() {}
 
 	public static void add(List<Component> tooltip, AppliedMaterial material, SpinRule.Result water, String size,
-		boolean bearing, net.minecraft.core.Direction.Axis axis) {
+		boolean bearing, net.minecraft.core.Direction.Axis axis, dev.travelboy.createmillrace.compat.PickyWheels.Factors picky) {
 		net.minecraft.core.Direction plus = SpinRule.across(axis == null ? net.minecraft.core.Direction.Axis.Z : axis);
 		new LangBuilder("createmillrace").translate("goggles.wheel", size).forGoggles(tooltip);
 		new LangBuilder("createmillrace").translate("goggles.material")
@@ -27,9 +27,11 @@ public final class WaterTooltip {
 		if (water.byFlow()) {
 			// turned by the river under it: only that matters
 			line(tooltip, "goggles.bottom_flow", water.bottomFlow(), water.cells(), true);
-			new LangBuilder("createmillrace").translate("goggles.turning")
-				.style(ChatFormatting.DARK_GREEN)
-				.forGoggles(tooltip, 1);
+			if (!picky.stops())
+				new LangBuilder("createmillrace").translate("goggles.turning")
+					.style(ChatFormatting.DARK_GREEN)
+					.forGoggles(tooltip, 1);
+			picky(tooltip, picky);
 			return;
 		}
 		line(tooltip, "goggles.bottom", water.bottom(), water.cells(), water.bottomOk());
@@ -62,13 +64,16 @@ public final class WaterTooltip {
 			hint = "goggles.both_sides";
 		else
 			hint = "goggles.need_side";
-		new LangBuilder("createmillrace").translate(hint, water.needed())
-			.style(water.direction() != 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED)
-			.forGoggles(tooltip, 1);
+		// when Picky Wheels' rules stop a wheel the water would turn, its red line below says why instead
+		if (!(water.direction() != 0 && picky.stops()))
+			new LangBuilder("createmillrace").translate(hint, water.needed())
+				.style(water.direction() != 0 ? ChatFormatting.DARK_GREEN : ChatFormatting.RED)
+				.forGoggles(tooltip, 1);
+		picky(tooltip, picky);
 	}
 
 	/** The Create Picky Wheels line, when its rules apply to the wheel. */
-	public static void picky(List<Component> tooltip, dev.travelboy.createmillrace.compat.PickyWheels.Factors picky) {
+	private static void picky(List<Component> tooltip, dev.travelboy.createmillrace.compat.PickyWheels.Factors picky) {
 		if (picky.state() == 0)
 			return;
 		String key = switch (picky.state()) {
