@@ -346,7 +346,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
 		super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 		if (!running) {
-			WaterTooltip.add(tooltip, material, SpinRule.Result.NONE, "-", true, null);
+			WaterTooltip.add(tooltip, material, SpinRule.Result.NONE, "-", true, null, dev.travelboy.createmillrace.compat.PickyWheels.Factors.NONE);
 			new LangBuilder("createmillrace").translate("goggles.assemble_hint")
 				.style(ChatFormatting.GRAY)
 				.forGoggles(tooltip, 1);
@@ -354,8 +354,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		}
 		int span = ring * 2 - 1;
 		String size = span + "x" + span + "x" + (depthMax - depthMin + 1);
-		WaterTooltip.add(tooltip, material, water, size, true, getBlockState().getValue(BearingBlock.FACING).getAxis());
-		WaterTooltip.picky(tooltip, picky);
+		WaterTooltip.add(tooltip, material, water, size, true, getBlockState().getValue(BearingBlock.FACING).getAxis(), picky);
 		if (limit == 1)
 			new LangBuilder("createmillrace").translate("goggles.too_large", MillraceConfig.bearingMaxRadius())
 				.style(ChatFormatting.RED)
