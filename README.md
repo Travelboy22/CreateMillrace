@@ -51,7 +51,8 @@ Speed falls the way Create's does (8 RPM divided by the ring distance) and stres
 
 A wheel goes on a sideways axis only. Place it where its whole square is clear (if it doesn't fit where you click, it
 tries one wheel-width further out) and connect shafts to the centre on either face. The rest of the square is filled
-with invisible structure blocks; breaking any of them breaks the wheel.
+with invisible structure blocks; breaking any of them breaks the wheel. A broken wheel drops as a plain wheel, as Create's
+wheels do: an upgrade material on it is not given back.
 
 **How a big wheel turns.** Water can't flow over the top of a wheel this big. Look at the ring of cells just outside
 the wheel:
