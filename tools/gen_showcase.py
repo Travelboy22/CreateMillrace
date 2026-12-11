@@ -1,6 +1,7 @@
 """Writes a datapack that builds the Millrace showcase in a superflat world (ground top at y=-61).
 
-Usage: python tools/gen_showcase.py <world folder>
+Usage: python tools/gen_showcase.py <world folder> [1.20.1]
+(the optional 1.20.1 writes the datapack in that version's format: pack format 15, "functions" folder, Count tags)
 Then in game: /reload, /function millrace_showcase:build, and right-click each Water Wheel Bearing with an empty
 hand to assemble it.
 
@@ -27,6 +28,7 @@ import math
 import os
 import sys
 
+LEGACY = False  # True: write the datapack for 1.20.1
 GROUND = -60  # first air layer of a default superflat world
 NS = "millrace_showcase"
 
@@ -546,7 +548,8 @@ def new_features(out):
     up = big_wheel(out, cx, z, 3, ["Upgrade it:", "right-click the", "wheel with a", "material"])
     items = [("minecraft:oak_planks", 1), ("minecraft:spruce_planks", 2), ("create:andesite_alloy", 8),
              ("create:copper_sheet", 8), ("create:brass_sheet", 8), ("create:industrial_iron_block", 2)]
-    nbt = ",".join('{Slot:%db,id:"%s",count:%d}' % (i, item, n) for i, (item, n) in enumerate(items))
+    fmt = '{Slot:%db,id:"%s",Count:%db}' if LEGACY else '{Slot:%db,id:"%s",count:%d}'
+    nbt = ",".join(fmt % (i, item, n) for i, (item, n) in enumerate(items))
     out.append("setblock %d %d %d minecraft:chest[facing=south]{Items:[%s]}" % (cx - 3, GROUND, z + 3, nbt))
     sign(out, cx - 5, z + 3, ["Chest: enough", "for each", "material, and", "1 oak plank"])
     sign(out, cx + 3, z + 3, ["Survival: with", "1 plank it says", "Needs 2 x Oak", "Planks"])
@@ -559,12 +562,14 @@ def new_features(out):
 
 
 def main():
+    global LEGACY
     world = sys.argv[1]
+    LEGACY = len(sys.argv) > 2 and sys.argv[2] == "1.20.1"
     root = os.path.join(world, "datapacks", NS)
-    fn = os.path.join(root, "data", NS, "function")
+    fn = os.path.join(root, "data", NS, "functions" if LEGACY else "function")
     os.makedirs(fn, exist_ok=True)
     with open(os.path.join(root, "pack.mcmeta"), "w", newline="\n") as f:
-        f.write('{"pack": {"pack_format": 48, "description": "Create: Millrace showcase"}}\n')
+        f.write('{"pack": {"pack_format": %d, "description": "Create: Millrace showcase"}}\n' % (15 if LEGACY else 48))
 
     out = [
         "gamerule doDaylightCycle false",
