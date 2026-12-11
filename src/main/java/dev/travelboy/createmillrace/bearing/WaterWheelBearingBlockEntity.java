@@ -51,6 +51,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	private float rimFill = 1;
 	private int spokes = WheelShape.SOLID;
 	private int checkTimer;
+	/** Create Picky Wheels' multipliers for this wheel (see compat.PickyWheels), worked out at each water check. */
+	private dev.travelboy.createmillrace.compat.PickyWheels.Factors picky = dev.travelboy.createmillrace.compat.PickyWheels.Factors.NONE;
 
 	public WaterWheelBearingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -71,6 +73,11 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	@Override
 	public boolean isWoodenTop() {
 		return true;
+	}
+
+	/** Create Picky Wheels' multipliers for this wheel (NONE when that mod isn't installed). */
+	public dev.travelboy.createmillrace.compat.PickyWheels.Factors picky() {
+		return picky;
 	}
 
 	public SpinRule.Result water() {
@@ -235,6 +242,10 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		if (level == null || level.isClientSide)
 			return;
 		SpinRule.Result result = evaluate();
+		picky = running && ring > 0 ? dev.travelboy.createmillrace.compat.PickyWheels.evaluate(level, worldPosition,
+			SpinRule.ringCells(worldPosition.relative(getBlockState().getValue(BearingBlock.FACING)),
+				getBlockState().getValue(BearingBlock.FACING).getAxis(), ring, ring - 1, depthMin, depthMax))
+			: dev.travelboy.createmillrace.compat.PickyWheels.Factors.NONE;
 		// the datapack may have changed the material's stats or look since the wheel was upgraded
 		AppliedMaterial refreshed = WheelMaterials.get(material.id()).map(material::withStats).orElse(material);
 		boolean statsChanged = refreshed.stressMultiplier() != material.stressMultiplier()
@@ -295,8 +306,8 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	/** Speed and stress, at most once a tick; server-side hooks (KubeJS wheelOutput) may change them. */
 	private float[] output() {
 		int layers = depthMax - depthMin + 1;
-		float speed = MillraceConfig.bearingSpeed(ring) * material.speedMultiplier();
-		float stress = MillraceConfig.bearingStress(ring, layers) * material.stressMultiplier();
+		float speed = MillraceConfig.bearingSpeed(ring) * material.speedMultiplier() * picky.speed();
+		float stress = MillraceConfig.bearingStress(ring, layers) * material.stressMultiplier() * picky.stress();
 		if (level == null || level.isClientSide || !MillraceHooks.active()) {
 			output[0] = speed;
 			output[1] = stress;
@@ -343,6 +354,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 		int span = ring * 2 - 1;
 		String size = span + "x" + span + "x" + (depthMax - depthMin + 1);
 		WaterTooltip.add(tooltip, material, water, size, true, getBlockState().getValue(BearingBlock.FACING).getAxis());
+		WaterTooltip.picky(tooltip, picky);
 		if (limit == 1)
 			new LangBuilder("createmillrace").translate("goggles.too_large", MillraceConfig.bearingMaxRadius())
 				.style(ChatFormatting.RED)
@@ -385,6 +397,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	public void write(CompoundTag tag, boolean clientPacket) {
 		tag.put("Water", water.write());
 		tag.put("Material", material.write());
+		tag.put("Picky", picky.write());
 		tag.putInt("Ring", ring);
 		tag.putInt("DepthMin", depthMin);
 		tag.putInt("DepthMax", depthMax);
@@ -398,6 +411,7 @@ public class WaterWheelBearingBlockEntity extends MechanicalBearingBlockEntity i
 	protected void read(CompoundTag tag, boolean clientPacket) {
 		water = SpinRule.Result.read(tag.getCompound("Water"));
 		material = AppliedMaterial.read(tag.getCompound("Material"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup());
+		picky = dev.travelboy.createmillrace.compat.PickyWheels.Factors.read(tag.getCompound("Picky"));
 		ring = tag.getInt("Ring");
 		depthMin = tag.getInt("DepthMin");
 		depthMax = tag.getInt("DepthMax");

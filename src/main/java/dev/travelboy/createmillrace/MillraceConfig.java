@@ -27,6 +27,7 @@ public final class MillraceConfig {
 	public static final ForgeConfigSpec.BooleanValue SPIN_SIDE_NEEDS_MOVING;
 	public static final ForgeConfigSpec.BooleanValue SPIN_BOTTOM_FLOW;
 	public static final ForgeConfigSpec.BooleanValue SPIN_RIVER_IGNORES_PUSH;
+	public static final ForgeConfigSpec.BooleanValue COMPAT_PICKY_WHEELS;
 
 	public static final ForgeConfigSpec.DoubleValue GLOBAL_SPEED;
 	public static final ForgeConfigSpec.DoubleValue GLOBAL_STRESS;
@@ -122,6 +123,13 @@ public final class MillraceConfig {
 			.defineInRange("waterInsetMax", 3, 0, 16);
 		BEARING_WATER_INSET_PER_REACH = b.comment("One more cell of water inside the ring for every this many blocks of reach (0: always 1)")
 			.defineInRange("waterInsetPerReach", 6, 0, 64);
+		b.pop();
+
+		b.comment("Other mods").push("compat");
+		COMPAT_PICKY_WHEELS = b.comment("With Create Picky Wheels installed, Millrace's wheels follow its water wheel rules too: its biome tags",
+			"(no power outside its whitelist, boost in its boosted biomes) and its body-of-water boost or penalty, read from",
+			"its own config")
+			.define("followPickyWheels", true);
 		b.pop();
 
 		b.push("general");
@@ -243,6 +251,10 @@ public final class MillraceConfig {
 
 	public static boolean spinSideNeedsMovingWater() {
 		return MillraceSettings.bool(!SPEC.isLoaded() || SPIN_SIDE_NEEDS_MOVING.get(), "spin", "side_needs_moving_water");
+	}
+
+	public static boolean followPickyWheels() {
+		return MillraceSettings.bool(!SPEC.isLoaded() || COMPAT_PICKY_WHEELS.get(), "compat", "follow_picky_wheels");
 	}
 
 	public static boolean riverIgnoresWaterfallPush() {

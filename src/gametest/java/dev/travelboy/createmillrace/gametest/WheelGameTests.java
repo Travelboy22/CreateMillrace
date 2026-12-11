@@ -222,7 +222,7 @@ public class WheelGameTests {
 			be.updateWater();
 			assertTrue(h, be.water().direction() == expected,
 				"direction " + be.water().direction() + ", expected " + expected + " (" + be.water() + ")");
-			float speed = expected * MillraceConfig.wheelSpeed(size);
+			float speed = expected * MillraceConfig.wheelSpeed(size) * be.picky().speed(); // x1 without Picky Wheels
 			assertTrue(h, Math.abs(be.getSpeed() - speed) < 1e-3, "speed " + be.getSpeed() + ", expected " + speed);
 		});
 	}
@@ -304,7 +304,7 @@ public class WheelGameTests {
 			assertTrue(h, result == InteractionResult.SUCCESS, "brass not applied: " + result);
 			assertTrue(h, sheets.getCount() == 16 - 4 * WheelSize.SEVEN.upgradeCostFactor(), "cost " + sheets.getCount());
 			assertTrue(h, be.getMaterial().id().getPath().equals("brass"), "material " + be.getMaterial().id());
-			float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 3;
+			float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 3 * be.picky().stress();
 			assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "stress " + be.totalStress() + " != " + expected);
 			// applying the same material again does nothing
 			assertTrue(h, be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets)
@@ -313,7 +313,8 @@ public class WheelGameTests {
 				be.updateWater();
 				assertTrue(h, be.getSpeed() != 0, "not turning");
 				float perRpm = be.calculateAddedStressCapacity();
-				assertTrue(h, Math.abs(perRpm * Math.abs(be.getSpeed()) - expected) < 1,
+				float now = MillraceConfig.wheelStress(WheelSize.SEVEN) * 3 * be.picky().stress();
+				assertTrue(h, Math.abs(perRpm * Math.abs(be.getSpeed()) - now) < 1,
 					"capacity " + perRpm * Math.abs(be.getSpeed()));
 			});
 		});
@@ -407,7 +408,7 @@ public class WheelGameTests {
 		WaterWheelBearingBlockEntity be = bearingWheel(h, rig);
 		h.succeedWhen(() -> {
 			assertTrue(h, be.isRunning(), "not assembled");
-			float expected = MillraceConfig.bearingStress(3, 1);
+			float expected = MillraceConfig.bearingStress(3, 1) * be.picky().stress();
 			assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "stress " + be.totalStress());
 			assertTrue(h, expected < MillraceConfig.wheelStress(WheelSize.SEVEN), "bearing wheel should give less than a fixed 7x7");
 		});
@@ -577,7 +578,7 @@ public class WheelGameTests {
 		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
 		var gold = WheelMaterials.get(KJS_GOLD).orElseThrow();
 		be.setMaterial(AppliedMaterial.of(KJS_GOLD, gold, java.util.Optional.empty()));
-		float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 2.5f * 10;
+		float expected = MillraceConfig.wheelStress(WheelSize.SEVEN) * 2.5f * 10 * be.picky().stress();
 		assertTrue(h, Math.abs(be.totalStress() - expected) < 1, "wheelOutput x10 on gold: " + be.totalStress() + " vs " + expected);
 		h.succeed();
 	}
@@ -680,6 +681,49 @@ public class WheelGameTests {
 			dev.travelboy.createmillrace.MillraceSettings.set(json("{\"spin\":{\"river_ignores_waterfall_push\":true}}"));
 			var plain = dev.travelboy.createmillrace.wheel.RiverFlow.adjust(level, h.absolutePos(surface), push);
 			assertTrue(h, plain == push, "plain water is not in createmillrace:river_water and stays as it is");
+		} finally {
+			dev.travelboy.createmillrace.MillraceSettings.set(null);
+		}
+		h.succeed();
+	}
+
+	// ------------------------------------------------------------------ Create Picky Wheels (run with -PwithPickyWheels)
+
+	@GameTest(template = T)
+	public static void pickyWheelsRules(GameTestHelper h) {
+		var level = h.getLevel();
+		BlockPos centre = h.absolutePos(new BlockPos(CX, 9, CZ));
+		java.util.List<BlockPos> pool = new java.util.ArrayList<>();
+		for (int x = -2; x <= 2; x++) {
+			BlockPos p = new BlockPos(CX + x, 2, CZ);
+			h.setBlock(p, Blocks.WATER);
+			pool.add(h.absolutePos(p));
+		}
+		var small = dev.travelboy.createmillrace.compat.PickyWheels.evaluate(level, centre, pool);
+		if (!dev.travelboy.createmillrace.compat.PickyWheels.loaded()) {
+			assertTrue(h, small.state() == 0 && small.speed() == 1 && small.stress() == 1, "without Picky Wheels nothing changes: " + small);
+			h.succeed();
+			return;
+		}
+		boolean boosted = level.getBiome(centre).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
+			new net.minecraft.resources.ResourceLocation("createpickywheels:waterwheels_boosted")));
+		float biomeSpeed = boosted ? 1.0f : 0.75f, biomeStress = boosted ? 1.25f : 0.5f;
+		assertTrue(h, small.state() == 2 && Math.abs(small.speed() - biomeSpeed * 0.5f) < 1e-4
+			&& Math.abs(small.stress() - biomeStress * 0.5f) < 1e-4, "a small pool gets the source penalty: " + small);
+
+		// 512 water blocks (8x8x8) connected to the pool: the large body boost
+		for (int x = 0; x < 8; x++)
+			for (int y = 1; y <= 8; y++)
+				for (int z = 0; z < 8; z++)
+					h.setBlock(new BlockPos(1 + x, y, z), Blocks.WATER);
+		java.util.List<BlockPos> lake = java.util.List.of(h.absolutePos(new BlockPos(4, 4, 4)));
+		var large = dev.travelboy.createmillrace.compat.PickyWheels.evaluate(level, centre, lake);
+		assertTrue(h, large.state() == 3 && Math.abs(large.speed() - biomeSpeed * 1.5f) < 1e-4
+			&& Math.abs(large.stress() - biomeStress * 1.25f) < 1e-4, "a large body of water gets the boost: " + large);
+		try {
+			dev.travelboy.createmillrace.MillraceSettings.set(json("{\"compat\":{\"follow_picky_wheels\":false}}"));
+			var off = dev.travelboy.createmillrace.compat.PickyWheels.evaluate(level, centre, lake);
+			assertTrue(h, off.state() == 0, "follow_picky_wheels false turns it off: " + off);
 		} finally {
 			dev.travelboy.createmillrace.MillraceSettings.set(null);
 		}

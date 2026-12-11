@@ -67,6 +67,22 @@ public final class WaterTooltip {
 			.forGoggles(tooltip, 1);
 	}
 
+	/** The Create Picky Wheels line, when its rules apply to the wheel. */
+	public static void picky(List<Component> tooltip, dev.travelboy.createmillrace.compat.PickyWheels.Factors picky) {
+		if (picky.state() == 0)
+			return;
+		String key = switch (picky.state()) {
+			case 1 -> "goggles.picky.outside";
+			case 4 -> "goggles.picky.needs_large";
+			case 3 -> "goggles.picky.large";
+			default -> "goggles.picky.small";
+		};
+		new LangBuilder("createmillrace").translate(key, String.format(java.util.Locale.ROOT, "%.2f", picky.speed()),
+				String.format(java.util.Locale.ROOT, "%.2f", picky.stress()))
+			.style(picky.stops() ? ChatFormatting.RED : ChatFormatting.GRAY)
+			.forGoggles(tooltip, 1);
+	}
+
 	private static void side(List<Component> tooltip, net.minecraft.core.Direction dir, int count, int cells, boolean ok) {
 		new LangBuilder("createmillrace").translate("goggles.side", Component.translatable("createmillrace.direction." + dir.getName()))
 			.space()
