@@ -791,6 +791,142 @@ public class WheelGameTests {
 		h.succeed();
 	}
 
+	// ------------------------------------------------------------------ recipes, drops, saving
+
+	/** Every Millrace block has its crafting recipe, giving that block. */
+	@GameTest(template = T)
+	public static void craftingRecipesExist(GameTestHelper h) {
+		var level = h.getLevel();
+		for (String id : List.of("water_wheel_7x7", "water_wheel_9x9", "water_wheel_11x11", "water_wheel_bearing")) {
+			var key = new net.minecraft.resources.ResourceLocation("createmillrace", id);
+			var recipe = level.getRecipeManager().byKey(key);
+			assertTrue(h, recipe.isPresent(), "no recipe " + key);
+			ItemStack out = recipe.get().getResultItem(level.registryAccess());
+			assertTrue(h, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(out.getItem()).equals(key) && out.getCount() == 1,
+				key + " gives " + out);
+		}
+		h.succeed();
+	}
+
+	/** Breaking any block of a wheel drops exactly one wheel item, and nothing from the structure blocks. */
+	@GameTest(template = T)
+	public static void brokenWheelDropsOneWheel(GameTestHelper h) {
+		BlockPos centre = new BlockPos(CX, 5, CZ);
+		placeWheel(h, WheelSize.SEVEN, centre);
+		h.runAfterDelay(5, () -> {
+			h.getLevel().destroyBlock(h.absolutePos(centre.offset(2, -1, 0)), true);
+			h.runAfterDelay(5, () -> {
+				var box = new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 0, 0))).inflate(24);
+				var items = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box);
+				int wheels = 0, other = 0;
+				for (var e : items)
+					if (e.getItem().is(MillraceBlocks.WHEEL_ITEMS.get(WheelSize.SEVEN).get()))
+						wheels += e.getItem().getCount();
+					else
+						other += e.getItem().getCount();
+				assertTrue(h, wheels == 1 && other == 0, "dropped " + wheels + " wheels and " + other + " other items");
+				h.assertBlockNotPresent(MillraceBlocks.WHEELS.get(WheelSize.SEVEN).get(), centre);
+				h.succeed();
+			});
+		});
+	}
+
+	/** A turning brass wheel keeps its material and water state through a save and load. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void saveAndLoadKeepsWheel(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, false).bottom().side(1);
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
+		Player player = h.makeMockPlayer();
+		ItemStack sheets = new ItemStack(com.simibubi.create.AllItems.BRASS_SHEET.get(), 16);
+		h.runAfterDelay(2, () -> be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets));
+		h.succeedWhen(() -> {
+			be.updateWater();
+			assertTrue(h, be.water().direction() != 0, "not turning");
+			var tag = be.saveWithFullMetadata();
+			var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), tag);
+			assertTrue(h, loaded instanceof BigWaterWheelBlockEntity, "loaded " + loaded);
+			var copy = (BigWaterWheelBlockEntity) loaded;
+			assertTrue(h, copy.getMaterial().id().equals(be.getMaterial().id()), "material " + copy.getMaterial().id());
+			assertTrue(h, copy.water().direction() == be.water().direction() && copy.water().cells() == be.water().cells(),
+				"water " + copy.water() + " vs " + be.water());
+			assertTrue(h, copy.picky().equals(be.picky()), "picky " + copy.picky());
+			assertTrue(h, Math.abs(copy.getSpeed() - be.getSpeed()) < 1e-4, "speed " + copy.getSpeed());
+		});
+	}
+
+	// ------------------------------------------------------------------ spin settings
+
+	/** Two wet bottom cells of five are too few by default; spin.water_fraction 0.4 makes them enough. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void waterFractionSetting(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, false).bottom(2).side(1);
+		for (int x = CX; x <= CX + 2; x++) // a stone floor where the rest would be, as in tooLittleBottomWaterNoSpin
+			h.setBlock(new BlockPos(x, rig.cy() - 3, CZ), Blocks.STONE);
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
+		h.runAfterDelay(80, () -> {
+			be.updateWater();
+			assertTrue(h, be.water().direction() == 0, "turns with the default fraction: " + be.water());
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"spin\":{\"water_fraction\":0.4}}"));
+				be.updateWater();
+				assertTrue(h, be.water().direction() != 0, "still with water_fraction 0.4: " + be.water());
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+			}
+			h.succeed();
+		});
+	}
+
+	/** Water down both sides stops a wheel by default; spin.both_sides_cancel false lets the wetter side win. */
+	@GameTest(template = T, timeoutTicks = 200)
+	public static void bothSidesCancelSetting(GameTestHelper h) {
+		Rig rig = Rig.of(h, 3, false).bottom().side(1).side(-1);
+		h.setBlock(new BlockPos(CX - 3, rig.cy() - 2, CZ), Blocks.STONE); // the left fall stops one cell short
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, rig.centre());
+		h.runAfterDelay(80, () -> {
+			be.updateWater();
+			var w = be.water();
+			assertTrue(h, w.positiveOk() && w.negativeOk() && w.positiveSide() != w.negativeSide(), "rig: " + w);
+			assertTrue(h, w.direction() == 0, "turns by default: " + w);
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json("{\"spin\":{\"both_sides_cancel\":false}}"));
+				be.updateWater();
+				int wetter = be.water().positiveSide() > be.water().negativeSide() ? 1 : -1;
+				assertTrue(h, be.water().direction() == SpinRule.sideDirection(Axis.Z, wetter),
+					"with both_sides_cancel false the wetter side should win: " + be.water());
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+			}
+			h.succeed();
+		});
+	}
+
+	/** wheels.<size>.upgrade_cost sets how many items an upgrade takes, and speed_multiplier scales speed. */
+	@GameTest(template = T)
+	public static void upgradeCostAndSpeedSettings(GameTestHelper h) {
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.NINE, new BlockPos(CX, 6, CZ));
+		Player player = h.makeMockPlayer();
+		ItemStack sheets = new ItemStack(com.simibubi.create.AllItems.BRASS_SHEET.get(), 64);
+		h.runAfterDelay(2, () -> {
+			float speed = MillraceConfig.wheelSpeed(WheelSize.NINE);
+			try {
+				dev.travelboy.createmillrace.MillraceSettings.set(json(
+					"{\"wheels\":{\"9x9\":{\"upgrade_cost\":1}},\"speed_multiplier\":2}"));
+				int cost = MillraceConfig.upgradeCost(WheelSize.NINE);
+				assertTrue(h, cost == 1, "upgrade cost " + cost);
+				be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets);
+				assertTrue(h, be.getMaterial().id().getPath().equals("brass"), "material " + be.getMaterial().id());
+				int used = 64 - sheets.getCount();
+				assertTrue(h, used > 0 && used < 4 * WheelSize.NINE.upgradeCostFactor(), "used " + used + " sheets with cost 1");
+				assertTrue(h, Math.abs(MillraceConfig.wheelSpeed(WheelSize.NINE) - 2 * speed) < 1e-4,
+					"speed " + MillraceConfig.wheelSpeed(WheelSize.NINE) + " with multiplier 2, base " + speed);
+			} finally {
+				dev.travelboy.createmillrace.MillraceSettings.set(null);
+			}
+			h.succeed();
+		});
+	}
+
 	// ------------------------------------------------------------------ handbook
 
 	/** A book plus any Millrace wheel makes the handbook, and the wheel stays in the crafting grid. */
