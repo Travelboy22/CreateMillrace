@@ -158,12 +158,14 @@ public final class WheelMaterials extends SimpleJsonResourceReloadListener {
 			if (player != null && level.isClientSide)
 				player.displayClientMessage(Component.translatable("createmillrace.material.needs", cost,
 					stack.getHoverName()).withStyle(ChatFormatting.RED), true);
-			return ItemInteractionResult.FAIL;
+			// CONSUME, not FAIL: FAIL lets the game go on to use the held item, which placed planks or other
+			// block materials against the wheel when there were too few of them
+			return ItemInteractionResult.CONSUME;
 		}
 		if (level.isClientSide)
 			return ItemInteractionResult.SUCCESS;
 		if (!dev.travelboy.createmillrace.api.MillraceHooks.materialApplying(level, pos, player, id, !forWheel))
-			return ItemInteractionResult.FAIL;
+			return ItemInteractionResult.CONSUME; // refused by a script: end the click here too
 
 		if (!creative)
 			stack.shrink(cost);

@@ -594,7 +594,8 @@ public class WheelGameTests {
 		Player player = h.makeMockPlayer(GameType.SURVIVAL);
 		ItemStack dirt = new ItemStack(Items.DIRT, 64);
 		player.setItemInHand(InteractionHand.MAIN_HAND, dirt);
-		be.applyMaterial(player, InteractionHand.MAIN_HAND, dirt);
+		var result = be.applyMaterial(player, InteractionHand.MAIN_HAND, dirt);
+		assertTrue(h, result.consumesAction(), "a cancelled upgrade must end the click, or the dirt gets placed: " + result);
 		assertTrue(h, be.getMaterial().id().equals(AppliedMaterial.WOOD), "materialApplied cancel: " + be.getMaterial().id());
 		assertTrue(h, dirt.getCount() == 64, "a cancelled upgrade takes nothing");
 		h.succeed();
@@ -855,6 +856,22 @@ public class WheelGameTests {
 				"water " + copy.water() + " vs " + be.water());
 			assertTrue(h, copy.picky().equals(be.picky()), "picky " + copy.picky());
 			assertTrue(h, Math.abs(copy.getSpeed() - be.getSpeed()) < 1e-4, "speed " + copy.getSpeed());
+		});
+	}
+
+	/** Too few items for an upgrade: nothing is taken, and the click ends (so planks aren't placed instead). */
+	@GameTest(template = T)
+	public static void tooFewItemsEndsTheClick(GameTestHelper h) {
+		BigWaterWheelBlockEntity be = placeWheel(h, WheelSize.SEVEN, new BlockPos(CX, 5, CZ));
+		Player player = h.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack sheets = new ItemStack(com.simibubi.create.AllItems.BRASS_SHEET.get(), 1);
+		player.setItemInHand(InteractionHand.MAIN_HAND, sheets);
+		h.runAfterDelay(2, () -> {
+			var result = be.applyMaterial(player, InteractionHand.MAIN_HAND, sheets);
+			assertTrue(h, result.consumesAction(), "result " + result + " lets the held item be used on the wheel");
+			assertTrue(h, sheets.getCount() == 1, "took " + (1 - sheets.getCount()));
+			assertTrue(h, be.getMaterial().id().equals(AppliedMaterial.WOOD), "material " + be.getMaterial().id());
+			h.succeed();
 		});
 	}
 
